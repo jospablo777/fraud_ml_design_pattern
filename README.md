@@ -2,7 +2,7 @@
 
 Companion repository for the [Nerdearla Chile 2026](https://nerdearla.com/chile/) talk **[Fraud prevention, machine learning, and design patterns: keep your analysts in the loop](https://nerdearla.com/chile/schedule/prevencion-de-fraude-machine-learning-y-patrones-de-diseno-manten-a-tus-analistas-en-el-loop/)**, by [José P. Barrantes](https://www.linkedin.com/in/jose-barrantes/).
 
-A conference slot is short. It fits the intuition but not the architecture background, the figures, the trade-offs, or the bibliography. So the material here is the longer version of the same argument:
+I put this material together to expand on the architecture, operational trade-offs, and research behind the talk.
 
 | Format | Link |
 | --- | --- |
@@ -11,149 +11,143 @@ A conference slot is short. It fits the intuition but not the architecture backg
 | Slides, PDF | [Nerdearla-fraud_prevention_ML_and_architecture.pdf](Nerdearla-fraud_prevention_ML_and_architecture.pdf) |
 | Talk recording | [Nerdflix](https://nerdearla.com/nerdflix/tHTcBGFZgZ4/) |
 
-## The argument in one paragraph
+## Overview
 
-Fraud prevention gets treated as a classification problem, and it goes better when you treat it as a **software-architecture problem**. The model is one component among several that are all load-bearing: deterministic rules, a risk score, a policy layer that decides what to do with that score, expert analysts who take the cases nobody should automate, and the platform work that keeps all of it observable. Ship a strong classifier into a system with no policy layer, no queue design, and no way to capture what the analysts learned, and you have a good model inside a system that can't act on it.
+Fraud prevention requires coordinated decisions across rules, machine learning, operational policy, and analyst review. A model estimates risk; the surrounding system determines how to act, which cases need investigation, and how review outcomes inform future decisions. This repository describes a design pattern for that system: **ML-enabled human-in-the-loop triage**.
 
-![Rules, machine learning, and analysts drawn as three interlocking pillars of one fraud system](img/fraud_system_three_pillars.png)
+![Rules, machine learning, and analysts in a fraud system](img/fraud_system_three_pillars.png)
 
-**Fig. 1.** Three capabilities, one system. Rules encode what the organization already knows. Machine learning compresses weak signals into a ranking. Analysts supply judgment on the cases in between. The interesting design question is how they interact.
+**Fig. 1.** Rules encode explicit knowledge and controls. Machine learning scores and ranks cases. Analysts investigate ambiguity, identify unfamiliar behavior, and provide feedback.
 
-## Who this is for
+## Intended audience
 
-Fraud, risk, and trust-and-safety teams shipping ML into production. Data scientists who have a working model and are now discovering that the hard part is everything around it. Software architects being handed an ML component. And anyone building high-stakes decision systems outside fraud, since most of this transfers: alert triage in a SOC, content moderation, credit adjudication, claims review.
+This material is for fraud, risk, and trust-and-safety teams deploying ML, data scientists integrating models into production, and software architects responsible for those systems. The pattern also applies to workflows with automated decisions and limited review capacity, including security alert triage, content moderation, credit adjudication, and claims review.
 
-## Why fraud resists a pure-model solution
+## Fraud-specific constraints
 
-Four properties of the domain push the problem out of the model and into the architecture.
+Four properties of fraud affect the architecture.
 
-**Attackers adapt.** Once a defense becomes known, the behavior changes. A fraud model faces a moving opponent, so yesterday's decision boundary decays on purpose, not by accident.
+**Attackers adapt.** Fraudsters change their behavior as detection methods become known. Models and rules need monitoring and revision as those tactics change.
 
-**Labels arrive late and dirty.** Ground truth often shows up weeks later, when a customer disputes a charge or an investigation closes. Some fraud is never reported at all, which means it sits in your training data labeled as legitimate. And "fraud" is not one phenomenon; collapsing account takeover, friendly fraud, and mule activity into a single positive class throws away structure you could have used.
+**Labels are delayed and incomplete.** Confirmation may arrive weeks later through a customer dispute or a completed investigation. Unreported fraud can remain labeled as legitimate in training data. Different forms of abuse, such as account takeover, friendly fraud, and mule activity, also have distinct indicators that a single fraud label can obscure.
 
-**The two errors cost different things.** A miss is direct loss. A false positive is a blocked customer, a support ticket, and some churn risk. No single threshold is right for both, and the exchange rate between them is a business decision, not a modeling one.
+**Errors have different costs.** Missed fraud causes financial loss. Blocking a legitimate transaction creates customer friction, support work, and potential churn. Policy thresholds need to reflect those costs and the organization's risk tolerance.
 
-**Timing is part of correctness.** A decision that arrives after the money moved is a correct answer that failed. Some cases have to be resolved in milliseconds, which decides what can be automated and what can afford to wait for a human.
+**Decisions have deadlines.** Some interventions must happen within milliseconds. The available time determines which checks can run automatically and which cases can wait for review.
 
-Put together, these are the reasons that a fraud system is a layered control structure, part automatic and part human-supervised, rather than a scoring endpoint.
+## Separate risk scoring from decision policy
 
-## Separate the score from the policy
+The model produces a risk estimate. A separate policy layer combines that estimate with operational constraints to select an action.
 
-This is the load-bearing idea of the whole pattern, and it's one line: **a model produces an estimate, a policy layer decides what to do about it.**
+![A risk score feeds a policy layer, which selects an action](img/score_policy_action.png)
 
-![Pipeline showing a risk score feeding a policy layer, which then selects an action](img/score_policy_action.png)
+**Fig. 2.** The scoring, policy, and action stages have separate responsibilities.
 
-**Fig. 2.** Score, then policy, then action. Three steps, deliberately not two.
+Policy may account for analyst capacity, regional restrictions, campaign traffic, service-level agreements (SLAs), and legal requirements. Keeping this logic explicit makes it possible to inspect, version, audit, and change decision behavior without retraining the model.
 
-Collapsing those steps is tempting because it saves a service. It also buries your governance inside model weights. Real operating decisions have to account for analyst saturation on a Monday morning, a regional restriction, a promo campaign that spikes traffic, an SLA, and a guardrail that legal will ask about later. None of that belongs in the loss function. Keeping policy in its own layer gives you something you can read, version, audit, and change on Tuesday without retraining anything.
+## Reference architecture
 
-## The reference architecture
+![Rules filter cases, ML estimates risk, and policy routes cases to approval, analyst review, or mitigation](img/hil_triage_reference_architecture.png)
 
-With score and policy separated, the runtime shape gets easy to describe.
+**Fig. 3.** Rules handle cases covered by explicit controls. Machine learning scores the remaining cases. Policy routes them to automatic approval, analyst review, or mitigation.
 
-![Reference architecture: rules filter, ML scores, a policy layer routes cases to approval, analyst review, or mitigation](img/hil_triage_reference_architecture.png)
+Each component has strengths and limitations. Rules are precise and auditable but require maintenance as behavior changes. Models combine weak signals and generalize across cases, though their outputs can be difficult to explain. Analysts interpret context and investigate unfamiliar behavior, within the limits of available time and expertise. Routing policy determines how these capabilities are used.
 
-**Fig. 3.** ML-enabled human-in-the-loop triage. Rules sit near the entrance and dispatch the explicit cases. Machine learning scores what's left. Policy maps score to action: approve the clearly safe traffic, mitigate the clearly hostile traffic, and send the ambiguous middle to people.
+## Analyst review and feedback
 
-Each component does what it's actually good at. Rules are precise and auditable, and brittle the moment reality moves. Models generalize across weak signals, and can't be cross-examined about why. Analysts read context and catch novelty, and there are only so many of them. The architecture is the arrangement that lets each cover for the others' failure mode.
+Analyst review needs defined inputs, decision authority, escalation paths, and structured outputs. These requirements affect queue design, interfaces, and the data captured during investigation.
 
-## Analysts are a runtime component
+![Analyst outcomes feed back into rule maintenance and model improvement](img/hil_triage_feedback_architecture.png)
 
-The most common way to get this wrong is to draw the analysts as a box labeled "manual review" hanging off the side of the diagram. They aren't an overflow bucket. They're the part of the system that handles novelty, and they're the only part that generates new knowledge.
+**Fig. 4.** Review outcomes support changes to rules, thresholds, labels, and routing logic. The yellow arrows show retrospective review of automatically handled cases, which helps detect false positives and false negatives.
 
-![Closed-loop architecture where analyst outcomes feed back into rules and model improvement](img/hil_triage_feedback_architecture.png)
+The model prioritizes cases for investigation. Analysts adjudicate them, escalate when necessary, and record outcomes that can be reused for maintenance and training. Sampling automatically approved and mitigated cases also helps identify errors that the review queue would otherwise miss.
 
-**Fig. 4.** The return paths are the point. Analyst outcomes should update rules, thresholds, labels, and routing logic. Note the yellow arrows from the automatic branches: analysts should also audit samples of what the system decided on its own, which is the only way anyone finds out about the false negatives.
+![Analyst queue with ranked cases, risk bands, reason codes, SLA timers, and structured feedback fields](img/analyst_queue_ui_mockup.png)
 
-The traffic runs both directions. The model earns its place by pointing scarce attention at the cases that repay it. Analysts earn theirs by adjudicating, escalating, and feeding structured outcomes back. Miss the second direction and you've built a one-way automation pipeline that gets slowly worse while reporting the same accuracy.
+**Fig. 5.** The analyst interface presents case priority, contributing signals, deadlines, and action controls. Structured fields capture the outcome, reason code, confidence, and suggested action; free-text notes provide additional context.
 
-Which makes the review interface an architecture concern, not a UI afterthought.
+## System evaluation
 
-![Analyst queue mockup with ranked cases, risk bands, reason codes, SLA timers, and structured feedback fields](img/analyst_queue_ui_mockup.png)
+The operational objective is to reduce fraud loss while controlling customer friction and analyst workload. Evaluation needs to cover the conditions under which decisions are made.
 
-**Fig. 5.** An analyst workbench. Ranking policy, top contributing signals, SLA pressure, action controls, and structured outcome fields. The difference between a review queue and a learning system is whether the analyst's conclusion leaves the building as data or as a free-text note.
+![Metrics for data quality, model quality, queue operations, runtime health, and policy behavior](img/metrics_and_tradeoffs_framework.png)
 
-## Measure the system, not just the model
+**Fig. 6.** Four evaluation areas: data and input quality, model and decision quality, queue and analyst operations, and runtime and platform health. Policy behavior is evaluated across these areas.
 
-Accuracy is a fine number that answers a question nobody in the operation asked. The production objective is to reduce fraud loss while holding down customer friction and analyst overload, and that spans several metric families at once.
+Useful measures include precision among the cases analysts can review, recall on confirmed fraud, calibration, backlog, review latency, and service availability. Approval, review, and block rates describe policy behavior and should be tracked alongside model metrics.
 
-![Framework of metrics across data quality, model quality, queue operations, runtime health, and policy behavior](img/metrics_and_tradeoffs_framework.png)
+These measures expose operational trade-offs: faster decisions allow less time for investigation; broader detection can increase customer friction; more review coverage requires more analyst capacity; frequent changes increase the work needed for traceability and audit.
 
-**Fig. 6.** Four layers plus policy. Data and input quality, model and decision quality, queue and analyst operations, runtime and platform health. Precision at the top of the queue tends to tell you more than aggregate precision, because analyst capacity is finite and the bottom of the queue never gets read.
+## Common failure modes
 
-Approval, review, and block rates deserve special mention: those are choices the organization makes, not outputs the model happens to produce. Track them as policy metrics. And expect the frontiers, since speed trades against caution, catch rate against friction, coverage against capacity, and adaptability against auditability. Making those trades explicit is most of what architecture work is.
+**Coupling scoring and policy.** Business actions depend directly on model outputs, making decision logic difficult to inspect and revise. Define and version the policy separately.
 
-## Five ways this goes wrong
+**Unstructured review outcomes.** Free-text notes alone make analyst feedback difficult to reuse. Capture outcomes, reason codes, confidence, and suggested actions in structured fields.
 
-The failure modes are as reusable as the pattern.
+**Incomplete operational design.** Queue behavior, escalation logic, and the analyst interface receive too little attention during development. Review demand can then exceed capacity, causing backlog and analyst fatigue.
 
-**The score becomes the policy.** A raw model output triggers business action directly. Now your governance lives in a threshold constant that nobody can explain to an auditor. Give policy its own layer.
+**Insufficient monitoring.** Queue overload, analyst disagreement, and calibration drift can develop while the service remains available. Define monitoring for these conditions before deployment.
 
-**Analysts as unstructured exception handling.** Reviewers leave prose notes, the system captures no structured outcome, and the feedback loop quietly dies. Structured fields for outcome, reason code, confidence, and suggested action are what turn review into learning.
+**Unmanaged integration complexity.** Feature joins, rule engines, scoring services, queues, and alerting tools accumulate under delivery pressure. Shared interfaces, traceability, and versioning help keep these dependencies maintainable.
 
-**A great model in an unoperable system.** Months on the data science, and queue design, escalation logic, and the analyst interface get improvised in the last sprint. Alert volume climbs, analysts fatigue, the good model goes unused.
+## Implementation costs
 
-**Monitorability added after the first incident.** Fraud systems rarely fail loudly. They degrade as queue overload, rising analyst disagreement, or calibration drift, all of which are invisible unless you decided in advance to watch for them.
+This architecture requires queue monitoring, versioned decision logic, an audit trail, and governed feedback data. Software engineers, data scientists, risk operators, and analysts need to coordinate changes to shared system behavior. These costs should be assessed against the expected reduction in fraud loss, customer friction, and review workload.
 
-**Glue code and pipeline jungles.** Feature joins, a rules engine, a risk service, a case queue, an alerting layer, all accreted under delivery pressure. Fraud stacks are unusually prone to this because every incident adds a component.
+## Design-pattern scope
 
-## What it costs
+The article documents the **context**, **competing requirements**, **solution**, and **consequences** of ML-enabled human-in-the-loop triage so teams can assess where it applies.
 
-Worth being honest about the bill. This architecture has more moving parts than a scoring service. Queue behavior needs its own monitoring. Decision logic needs versioning and an audit trail. Several teams now have to coordinate around shared system behavior, which is an organizational cost, not a technical one. The pattern framing earns its keep here: a pattern that documents only its benefits isn't a pattern, it's a pitch.
+![Pattern description with context, forces, solution, consequences, and related patterns](img/pattern_context_forces_consequences.png)
 
-## Why call it a design pattern
+**Fig. 7.** The pattern applies where review demand exceeds analyst capacity, some decisions require immediate action, attackers adapt, and errors have different costs. Its design balances response time, customer friction, detection coverage, human oversight, and available expertise.
 
-Because it's a reusable answer to a recurring problem, and that's what the format is for. Naming the **context**, the **forces in tension**, the **solution**, and the **consequences** forces the trade-offs into the open where they can be argued about.
+The proposal builds on established human-in-the-loop approaches. Its contribution is to document the combination of rules, scoring, policy, analyst review, and feedback as a reusable architecture for fraud operations.
 
-![Pattern card showing context, forces, solution, consequences, and related pattern lineage](img/pattern_context_forces_consequences.png)
+The article includes five additional figures covering system anatomy, planning, analyst–model collaboration, operational learning, and the MLOps lifecycle, along with open research questions and the full bibliography.
 
-**Fig. 7.** The pattern card. Context: review demand exceeds analyst capacity, some decisions are real-time, attackers adapt, errors cost different amounts. Forces: speed against caution, friction against missed fraud, autonomy against control, expertise against capacity.
+## Repository contents
 
-No novelty is claimed for humans in the loop. The claim is narrower: *this particular* combination of rules, scoring, policy, analyst review, and closed-loop feedback recurs often enough in high-stakes decision systems to deserve writing down as a reusable architectural response.
-
-The article develops all of this further, with five more figures (system anatomy, the co-design planning view, the operative learning loop, and the MLOps lifecycle among them), the open questions, and the full bibliography.
-
-## What's in this repository
-
-```
+```text
 communication/
-  Quarto/     Source of the web article (.qmd, references.bib, CSL styles)
-  LaTeX/      Source and PDF of the article
-docs/         Rendered site, published with GitHub Pages
-img/          All figures as PNG, plus editable GIMP sources in img/GIMP/
+  Quarto/     Web article source (.qmd, references.bib, CSL styles)
+  LaTeX/      LaTeX article source and PDF
+docs/         Rendered site for GitHub Pages
+img/          PNG figures and editable GIMP sources in img/GIMP/
 Nerdearla-fraud_prevention_ML_and_architecture.pdf    Slide deck
 ```
 
-The `.xcf` sources are in the repo on purpose, so the figures are editable rather than just viewable.
+The Quarto and LaTeX articles contain the same text, figure captions, definitions, and references. Their layout and citation formatting differ. Keep both sources aligned when editing the article, and rebuild the HTML and PDF outputs.
 
-## Reading path
+The `.xcf` files let you edit the figures for your own material.
 
-Start with this README for the thesis. Open the slides for the compressed talk version. Read the [technical article](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html) for the full argument, the citations, and the parts that needed more room.
+## Reading guide
 
-## A few references to start with
+The README gives an overview of the architecture. The slides follow the conference talk. The [technical article](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html) develops the design, operational details, and research context.
 
-The article carries the full bibliography. These are the ones to read first.
+## Selected references
 
-- Sculley, D., et al. (2015). *Hidden technical debt in machine learning systems*. **NeurIPS 28**. The origin of "the model is the small part."
-- Lewis, G. A., Ozkaya, I., & Xu, X. (2021). *Software architecture challenges for ML systems*. **ICSME**. https://doi.org/10.1109/ICSME52107.2021.00071 Where co-architecting, co-versioning, and monitorability come from.
-- Kästner, C. (2025). *Machine learning in production: From models to products*. MIT Press. The best single book on treating the model as one component of a product.
-- Andersen, J., & Maalej, W. (2024). *Design patterns for machine learning-based systems with humans in the loop*. **IEEE Software, 41**(4), 151-159. https://doi.org/10.1109/MS.2023.3340256 Treats human participation as a pattern concern in its own right.
-- Alves, J. V., et al. (2025). *A benchmarking framework and dataset for learning to defer in human-AI decision-making*. **Scientific Data, 12**, 506. https://doi.org/10.1038/s41597-025-04664-y On deciding which cases to route to a person.
-- Jalalvand, F., et al. (2024). *Alert prioritisation in security operations centres*. **ACM Computing Surveys, 57**(2). https://doi.org/10.1145/3695462 Queue design and alert fatigue, from the SOC side.
-- Amershi, S., et al. (2019). *Guidelines for human-AI interaction*. **CHI 2019**. https://doi.org/10.1145/3290605.3300233 What the workbench owes the analyst.
-- Chen, C., et al. (2022). *Reliable machine learning: Applying SRE principles to ML in production*. O'Reilly. For the monitoring and reliability half of the story.
+The article contains the full bibliography. These references cover the main topics:
+
+- Sculley, D., et al. (2015). *Hidden technical debt in machine learning systems*. **NeurIPS 28**. Maintenance costs in the software and infrastructure surrounding ML models.
+- Lewis, G. A., Ozkaya, I., & Xu, X. (2021). *Software architecture challenges for ML systems*. **ICSME**. https://doi.org/10.1109/ICSME52107.2021.00071 Co-architecting, co-versioning, and monitorability.
+- Kästner, C. (2025). *Machine learning in production: From models to products*. MIT Press. ML integration into products and operational systems.
+- Andersen, J., & Maalej, W. (2024). *Design patterns for machine learning-based systems with humans in the loop*. **IEEE Software, 41**(4), 151–159. https://doi.org/10.1109/MS.2023.3340256 Reusable patterns for human participation in ML systems.
+- Alves, J. V., et al. (2025). *A benchmarking framework and dataset for learning to defer in human-AI decision-making*. **Scientific Data, 12**, 506. https://doi.org/10.1038/s41597-025-04664-y Routing decisions between models and experts.
+- Jalalvand, F., et al. (2024). *Alert prioritisation in security operations centres*. **ACM Computing Surveys, 57**(2). https://doi.org/10.1145/3695462 Alert prioritization, workload, and analyst fatigue.
+- Amershi, S., et al. (2019). *Guidelines for human-AI interaction*. **CHI 2019**. https://doi.org/10.1145/3290605.3300233 Interface design for oversight and intervention.
+- Chen, C., et al. (2022). *Reliable machine learning: Applying SRE principles to ML in production*. O'Reilly. Monitoring and reliability practices.
 
 ## Using this material
 
-Take the figures, the diagrams, the pattern, whatever is useful. Adapt it to your own decks, docs, and systems. Make it yours! 😃
-
-No need to cite, but it would mean a lot if you did:
+You're welcome to adapt the figures, diagrams, and text for your own presentations, documentation, and systems. I'd appreciate a citation if you find them useful:
 
 > Barrantes, J. P. (2026). *Designing fraud-prevention systems that keep analysts in the loop*. Nerdearla Chile 2026. https://github.com/jospablo777/fraud_ml_design_pattern
 
-## Say hi
+## Contact
 
-Questions, disagreements, or a war story about a fraud queue that went sideways are all welcome.
+I'd be glad to hear your questions, disagreements, or experiences with fraud review systems.
 
 - LinkedIn: [José Pablo Barrantes](https://www.linkedin.com/in/jose-barrantes/)
 - BlueSky: [doggofan77.bsky.social](https://bsky.app/profile/doggofan77.bsky.social)
