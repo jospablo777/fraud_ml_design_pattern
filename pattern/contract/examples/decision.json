@@ -1,0 +1,20 @@
+{
+  "decision_id": "d-000417",
+  "decided_at": "2026-12-28T08:02:31.061Z",
+  "source": "payment",
+  "policy_version": "2026-12-15.2",
+  "action": "review",
+  "reason": "ambiguous",
+  "amount": 200,
+  "probability": 0.4,
+  "thresholds": {
+    "low": 0.038,
+    "high": 0.569
+  },
+  "rules_fired": [],
+  "sample": {
+    "picked": false,
+    "probability": 0
+  },
+  "expires_at": "2026-12-28T08:32:31Z"
+}

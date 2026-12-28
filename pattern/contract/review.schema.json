@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jospablo777.github.io/fraud_ml_design_pattern/contract/review.schema.json",
+  "title": "Review",
+  "description": "What the analyst found and what she decided.",
+  "type": "object",
+  "properties": {
+    "decision_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The id that joins the four records of a payment. We create it when the payment arrives."
+    },
+    "analyst_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A code instead of her name. You need it to measure how often two analysts agree."
+    },
+    "opened_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "closed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "saw_score_first": {
+      "type": "boolean",
+      "description": "If the score was on the screen before she wrote her answer. Compare both groups to know if the score helps."
+    },
+    "outcome": {
+      "enum": [
+        "fraud",
+        "legitimate",
+        "inconclusive"
+      ],
+      "description": "Inconclusive is an answer too. You can't add it later to the old cases."
+    },
+    "alert_was_right": {
+      "type": "boolean",
+      "description": "True when it made sense to ask, even if the customer is good."
+    },
+    "reason_codes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "description": "The reasons, from a list that the analysts wrote. The free text can't replace them, because nobody can count it."
+    },
+    "action": {
+      "enum": [
+        "approve",
+        "block",
+        "escalate"
+      ],
+      "description": "Escalate asks a colleague for help."
+    },
+    "note": {
+      "type": "string"
+    },
+    "suggestion": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A new rule or a repair, if this case made her think of one."
+    }
+  },
+  "required": [
+    "decision_id",
+    "analyst_id",
+    "opened_at",
+    "closed_at",
+    "saw_score_first",
+    "outcome",
+    "alert_was_right",
+    "reason_codes",
+    "action"
+  ],
+  "additionalProperties": false
+}

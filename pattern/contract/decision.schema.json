@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jospablo777.github.io/fraud_ml_design_pattern/contract/decision.schema.json",
+  "title": "Decision",
+  "description": "What the policy did with a payment, and why.",
+  "type": "object",
+  "properties": {
+    "decision_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The id that joins the four records of a payment. We create it when the payment arrives."
+    },
+    "decided_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "enum": [
+        "payment",
+        "bank",
+        "police",
+        "customer"
+      ],
+      "description": "Where the case comes from. Some of them don't start with a payment."
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The version of the code and of the costs. With it you can explain a decision months later."
+    },
+    "action": {
+      "enum": [
+        "approve",
+        "review",
+        "block"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "rule",
+        "low_risk",
+        "ambiguous",
+        "high_risk",
+        "novelty",
+        "late_score",
+        "full_queue",
+        "expired",
+        "sample"
+      ],
+      "description": "The part of the policy that chose the action."
+    },
+    "amount": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "probability": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "thresholds": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The ones that we used for this amount. It's null when a rule decided.",
+      "properties": {
+        "low": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "high": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "low",
+        "high"
+      ],
+      "additionalProperties": false
+    },
+    "rules_fired": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sample": {
+      "type": "object",
+      "description": "If we picked an automatic decision for the sample, and with which probability. Without the probability you can't use the sample to count the errors of all the payments.",
+      "properties": {
+        "picked": {
+          "type": "boolean"
+        },
+        "probability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "picked",
+        "probability"
+      ],
+      "additionalProperties": false
+    },
+    "expires_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "When the case can't wait for an analyst anymore."
+    }
+  },
+  "required": [
+    "decision_id",
+    "decided_at",
+    "source",
+    "policy_version",
+    "action",
+    "reason",
+    "sample"
+  ],
+  "additionalProperties": false
+}

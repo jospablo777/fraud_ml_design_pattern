@@ -1,0 +1,29 @@
+{
+  "decision_id": "d-000417",
+  "payment_id": "p-88213",
+  "scored_at": "2026-12-28T08:02:31.048Z",
+  "status": "on_time",
+  "model": {
+    "name": "card_payments",
+    "version": "2026-12-01"
+  },
+  "probability": 0.4,
+  "novelty": 0.12,
+  "signals": [
+    {
+      "name": "new_device",
+      "value": true,
+      "weight": 0.31
+    },
+    {
+      "name": "hour",
+      "value": 3,
+      "weight": 0.18
+    },
+    {
+      "name": "country_of_the_purchase",
+      "value": "PE",
+      "weight": 0.11
+    }
+  ]
+}

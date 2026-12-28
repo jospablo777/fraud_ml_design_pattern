@@ -1,0 +1,15 @@
+{
+  "decision_id": "d-000417",
+  "analyst_id": "a-02",
+  "opened_at": "2026-12-28T08:04:10Z",
+  "closed_at": "2026-12-28T08:12:55Z",
+  "saw_score_first": false,
+  "outcome": "legitimate",
+  "alert_was_right": true,
+  "reason_codes": [
+    "new_device",
+    "confirmed_by_phone"
+  ],
+  "action": "approve",
+  "note": "On vacation. She bought the phone yesterday."
+}

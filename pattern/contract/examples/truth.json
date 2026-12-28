@@ -1,0 +1,7 @@
+{
+  "decision_id": "d-000102",
+  "known_at": "2027-01-19T15:20:00Z",
+  "source": "chargeback",
+  "is_fraud": true,
+  "amount_lost": 180
+}

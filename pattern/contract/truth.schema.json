@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jospablo777.github.io/fraud_ml_design_pattern/contract/truth.schema.json",
+  "title": "Truth",
+  "description": "What we learned about the payment later, from outside of the system.",
+  "type": "object",
+  "properties": {
+    "decision_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The id that joins the four records of a payment. We create it when the payment arrives."
+    },
+    "known_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "The day when we learned it. The distance to the decision is the delay of your labels."
+    },
+    "source": {
+      "enum": [
+        "complaint",
+        "chargeback",
+        "bank",
+        "police",
+        "appeal"
+      ],
+      "description": "Chargeback is the name of the claim that a bank makes to return the money of a payment."
+    },
+    "is_fraud": {
+      "type": "boolean"
+    },
+    "amount_lost": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "required": [
+    "decision_id",
+    "known_at",
+    "source",
+    "is_fraud"
+  ],
+  "additionalProperties": false
+}

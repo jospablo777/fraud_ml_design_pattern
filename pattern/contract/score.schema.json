@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jospablo777.github.io/fraud_ml_design_pattern/contract/score.schema.json",
+  "title": "Score",
+  "description": "What the model says about a payment. It never says what to do with it.",
+  "type": "object",
+  "properties": {
+    "decision_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The id that joins the four records of a payment. We create it when the payment arrives."
+    },
+    "payment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scored_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the model answered. The policy compares it with its deadline."
+    },
+    "status": {
+      "enum": [
+        "on_time",
+        "late",
+        "failed"
+      ],
+      "description": "With late or failed, the policy uses its plan B. We save the record anyway, to count them."
+    },
+    "model": {
+      "type": "object",
+      "description": "A score without its model means nothing: the 0.8 of one version isn't the 0.8 of the next one.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "probability": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "The probability of fraud, already calibrated. It's null when the model didn't answer."
+    },
+    "novelty": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "How different the payment is from the ones that the model learned from. It opens the second door of the queue."
+    },
+    "signals": {
+      "type": "array",
+      "description": "The data that moved the score the most, with names that an analyst understands.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ]
+          },
+          "weight": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "decision_id",
+    "payment_id",
+    "scored_at",
+    "status",
+    "model",
+    "probability"
+  ],
+  "additionalProperties": false
+}
