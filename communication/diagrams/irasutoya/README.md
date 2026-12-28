@@ -1,0 +1,19 @@
+# Drawings of Irasutoya
+
+The people of our figures are from [Irasutoya](https://www.irasutoya.com/) (いらすとや), a Japanese site with free drawings by Takashi Mifune (みふねたかし), who keeps the copyright. The licenses of this project don't include them. If you want to use one, take it from its page, and read the [terms](https://www.irasutoya.com/p/terms.html) and the [frequent questions](https://www.irasutoya.com/p/faq.html) of the site.
+
+| Drawing | File | Citation |
+|:---:|---|---|
+| <img src="analyst.webp" height="90" alt="An analyst with black hair works with a laptop"> | `analyst.webp` | Mifune, T. (2016, March 2). 会社で働く人のイラスト（女性） [A person who works in a company, woman] [Illustration]. Irasutoya. <https://www.irasutoya.com/2016/03/blog-post_2.html> |
+| <img src="analyst_blonde.webp" height="90" alt="An analyst with blond hair works with a laptop"> | `analyst_blonde.webp` | Mifune, T. (2016, November 13). 働く人のイラスト（白人女性） [A person who works, white woman] [Illustration]. Irasutoya. <https://www.irasutoya.com/2016/11/blog-post_730.html> |
+| <img src="analyst_vest.webp" height="90" alt="An analyst with a vest uses a laptop"> | `analyst_vest.webp` | Mifune, T. (2013, August 16). パソコンを使うOL・女性会社員のイラスト [An office worker who uses a computer] [Illustration]. Irasutoya. <https://www.irasutoya.com/2013/08/ol.html> |
+| <img src="analyst_tired.webp" height="90" alt="A tired analyst in front of her laptop"> | `analyst_tired.webp` | Mifune, T. (2016, August 21). 眠そうに働く会社員のイラスト（女性） [A sleepy office worker, woman] [Illustration]. Irasutoya. <https://www.irasutoya.com/2016/08/blog-post_103.html> |
+| <img src="analyst_busy.webp" height="90" alt="An analyst in a hurry, with a pile of paper on her desk"> | `analyst_busy.webp` | Mifune, T. (2014, October 2). 忙しく仕事をしている女性会社員のイラスト [An office worker with a lot of work] [Illustration]. Irasutoya. <https://www.irasutoya.com/2014/10/blog-post_35.html> |
+| <img src="analyst_side.webp" height="90" alt="An analyst at her desk, from the side"> | `analyst_side.webp` | Mifune, T. (2019, April 11). 横から見たパソコンで仕事をする人のイラスト（女性） [A person who works with a computer, from the side, woman] [Illustration]. Irasutoya. <https://www.irasutoya.com/2019/04/blog-post_60.html> |
+| <img src="magnifier.webp" height="90" alt="A woman looks through a magnifying glass"> | `magnifier.webp` | Mifune, T. (2015, March 10). 虫眼鏡を持つ女性会社員のイラスト [An office worker with a magnifying glass] [Illustration]. Irasutoya. <https://www.irasutoya.com/2015/03/blog-post_87.html> |
+| <img src="detective.webp" height="90" alt="A detective with a cape and a magnifying glass"> | `detective.webp` | Mifune, T. (2016, January 3). 探偵のイラスト（女性） [A detective, woman] [Illustration]. Irasutoya. <https://www.irasutoya.com/2016/01/blog-post_47.html> |
+| <img src="customer.webp" height="90" alt="A woman buys clothes with her phone"> | `customer.webp` | Mifune, T. (2015, June 5). 携帯で買い物をしている人のイラスト [A person who shops with a phone] [Illustration]. Irasutoya. <https://www.irasutoya.com/2015/06/blog-post_96.html> |
+| <img src="grandmother.webp" height="90" alt="A grandmother looks at her phone"> | `grandmother.webp` | Mifune, T. (2014, December 18). スマートフォンを使うおばあさんのイラスト [A grandmother who uses a smartphone] [Illustration]. Irasutoya. <https://www.irasutoya.com/2014/12/blog-post_730.html> |
+| <img src="swindler.webp" height="90" alt="A man smiles and holds a mask of a kind face"> | `swindler.webp` | Mifune, T. (2019, December 19). 本性を隠した人のイラスト（男性） [A person who hides what he is, man] [Illustration]. Irasutoya. <https://www.irasutoya.com/2019/12/blog-post_325.html> |
+
+We cut the empty borders and made the drawings smaller, and we didn't change anything else. [cover.py](../cover.py) uses them in the cover and in the opening of each part, and the files that start with `part_` put them in the figures.
