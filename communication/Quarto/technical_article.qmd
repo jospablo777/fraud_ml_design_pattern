@@ -319,7 +319,7 @@ Then the big sale arrives, with three times more payments. Now 191 cases fall in
 
 The value of a review is what the best automatic action would cost, minus what the review costs. Sort the cases by that value, take the first 108, and let the policy close the rest alone. In our company that day costs $5,712. If the analysts take the highest scores first it costs $6,199, and in the order of arrival, $6,248.
 
-You don't even need to sort. The same formula gives a narrower gray zone if you raise the price of the review. On the day of the sale, a price of $10.32 fills the 108 places exactly, with thresholds of 6.8% and 48%. That price is useful for something else: one more place that day would save $5.32, after you pay for it. When you ask for another analyst, bring that number to the meeting.
+You don't even need to sort. The same formula gives a narrower gray zone if you raise the price of the review. On the day of the sale, a price of $10.32 fills the 108 places exactly, with thresholds of 6.8% and 47.7%. That price is useful for something else: one more place that day would save $5.32, after you pay for it. When you ask for another analyst, bring that number to the meeting.
 
 There are two more ways to help. If five payments come from the same phone, one review can close the five. In a security team, grouping similar alerts and giving them to the person with the right skills raised the number of investigated alerts by 28% [@Ghadermazi2024, p. 19:17]. And every case needs an expiry time[^expiry]. When it passes, the policy takes the cheapest automatic action, and the record says that nobody looked.
 

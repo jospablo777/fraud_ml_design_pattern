@@ -46,11 +46,6 @@ def money(value):
     return f"${value:,.0f}"
 
 
-def threshold(value):
-    """The thresholds under 10% have a decimal when it isn't zero, so 3.8% doesn't become 4%."""
-    return percent(value, 1) if value < 0.1 or round(1000 * value) % 10 == 5 else percent(value)
-
-
 def sentences():
     """The fragments of the article that have a number that we computed."""
     day, places = Day(), places_in_queue()
@@ -107,7 +102,7 @@ def sentences():
     )
     yield (
         f"a price of ${price:.2f} fills the {places} places exactly, with thresholds of "
-        f"{percent(band[0], 1)} and {percent(band[1])}"
+        f"{percent(band[0], 1)} and {percent(band[1], 1)}"
     )
     yield f"one more place that day would save ${price - COSTS.review:.2f}"
 
