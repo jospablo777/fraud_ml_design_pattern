@@ -64,3 +64,6 @@ _site/
 __pycache__/
 *.pyc
 .positai
+
+# ── Notes and papers that stay in this computer ──
+do_not_commit/
