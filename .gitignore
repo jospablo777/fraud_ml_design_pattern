@@ -66,3 +66,6 @@ __pycache__/
 
 # ── Notes and papers that stay in this computer ──
 do_not_commit/
+
+# ── The figures: quarto render draws them again ──
+/communication/Quarto/figures/
