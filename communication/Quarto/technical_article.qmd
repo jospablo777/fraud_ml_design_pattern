@@ -7,269 +7,543 @@ author:
     email: jospablo777@gmail.com
     affiliations:
       - name: "IBM Cloud, Fraud Science and Engineering"
+description-meta: "A design pattern for fraud prevention that joins rules, machine learning and analysts: thresholds from costs, full queues, late scores, and the records that connect the parts."
 published-title: "Last updated"
 date: last-modified
-format:
-  html:
-    toc: true
-    toc-depth: 3
-    number-sections: true
-    theme:
-      dark: darkly
-      light: flatly
-    fig-cap-location: bottom
-    link-external-newwindow: true
-    embed-resources: true
 bibliography: references.bib
 csl: apa.csl
+link-citations: true
 ---
 
-Companion article for the [Nerdearla Chile 2026 talk](https://nerdearla.com/chile/schedule/prevencion-de-fraude-machine-learning-y-patrones-de-diseno-manten-a-tus-analistas-en-el-loop/), Santiago, April 17, 2026.
+## Abstract {#abstract .unnumbered}
 
-Repository: [Fraud System Architecture](https://github.com/jospablo777/fraud_ml_design_pattern)
+A fraud team has rules, a model and some analysts, and each of the three fails in its own way. The rules only know what somebody already wrote. The model returns a probability, and a probability doesn't say what to do with the payment. The analysts see what the other two miss, but they have time for some tens of cases a day.
 
-## Abstract {.unnumbered}
+This article describes a design pattern that joins them. The rules take the explicit cases, the model gives a score to the rest, and a policy turns each score into an action. The analysts review the cases where their time pays for itself, and their answers go back to the other parts.
 
-Fraud-prevention outcomes depend on rules, machine learning, operational policy, analyst work, and platform engineering. This article extends the Nerdearla Chile 2026 talk "Fraud prevention, machine learning, and design patterns: keep your analysts in the loop" with an architectural account of how these components interact.
+The idea is from 1970, and several companies use it today. We add what you need to build it next week: how to get the thresholds from your costs, what to do when the queue is full or the score is late, how many automatic cases to check, and the data that each part gives to the next one. We test it with the numbers of an invented company, where it costs 23% less than the model alone. We also show the case where it only saves three dollars.
 
-We propose a design pattern for **ML-enabled human-in-the-loop (HIL) triage**. Rules handle explicit cases, machine learning estimates risk and prioritizes cases, a policy layer selects actions, and analysts investigate ambiguous cases and return structured feedback. The proposal draws on research in software architecture for ML systems, HIL design, AI design patterns, learning to defer, alert prioritization, reliable ML, and platform engineering. Human participation includes review, collaboration, and teaching throughout the system lifecycle [@MosqueiraRey2023].
+::: {.callout-note}
+## About this edition
 
-## Introduction
+We presented this pattern on April 17, 2026, in a [talk at Nerdearla Chile](https://nerdearla.com/chile/schedule/prevencion-de-fraude-machine-learning-y-patrones-de-diseno-manten-a-tus-analistas-en-el-loop/). The [recording](https://nerdearla.com/nerdflix/tHTcBGFZgZ4/) and the [original slides](https://github.com/jospablo777/fraud_ml_design_pattern/blob/main/Nerdearla-fraud_prevention_ML_and_architecture.pdf) are in Spanish. For this edition we read the sources again, corrected the references, and wrote the parts that didn't fit in the talk. The article and the figures of April are in the [version of the talk](https://github.com/jospablo777/fraud_ml_design_pattern/tree/nerdearla-chile-2026).
+:::
 
-This article develops the architecture, design-pattern rationale, operational consequences, and MLOps practices behind the conference talk. We focus on how to integrate automated decisions with expert review in fraud operations.
+# Twenty cases on a Monday {#part-problem .part}
 
-Fraud systems combine deterministic controls, statistical scoring, decision policy, and human judgment[^hybrid]. Traffic volume and attack speed limit how much work analysts can handle manually. Ambiguous cases, changing attacker behavior, incomplete labels, asymmetric costs, and governance requirements constrain automation. The architecture needs to account for both sets of limits.
+::: {.standfirst}
+Why a better model doesn't empty the queue, and what the rules, the model and the analysts can do that the others can't.
+:::
 
-[^hybrid]: **Hybrid system:** A fraud system combining deterministic rules, ML scoring, decision policy, and expert human judgment.
+## Introduction {#introduction}
 
-Production ML requires data pipelines, serving infrastructure, monitoring, deployment processes, and coordination across engineering roles [@Sculley2015; @Amershi2019SE; @Lewis2021Challenges; @Nazir2024]. Fraud operations add decision queues, analyst interfaces, escalation paths, and review outcomes. These components form a socio-technical system[^sociotechnical]: model outputs, human judgment, workflows, and organizational decisions jointly determine which actions are taken [@Dobbe2024; @Salwei2022].
+On Monday morning, twenty cases wait for the fraud team. The team has three analysts. One of them opens the first case and looks for the customer in one system, for her phone in another one, and for her old complaints in a spreadsheet that only one person understands. It takes her an hour.
 
-[^sociotechnical]: **Socio-technical system:** A system whose behavior is shaped by technical components, such as models and infrastructure, and human work, such as analyst review and organizational decisions.
+Twenty cases are twenty hours of work, and three analysts with six hours each for reviews have eighteen. At the end of the day two cases are still there. On Tuesday another twenty arrive.
 
-![Rules, machine learning, and expert analysts contribute complementary capabilities to fraud prevention.](../../img/fraud_system_three_pillars.png){#fig-three-pillars}
+We invented this team and its numbers, and we'll stay with it until the end of the article. The first idea to help them is to let a model decide. It answers the twenty cases in less than a minute, and nobody has to open the spreadsheet again. Ten of them are easy, because these customers buy what they always buy. Another five are easy too: the same card tried forty purchases in two minutes. The last five are different. One of them is a payment from a hotel in Lima at three in the morning, with a phone that we have never seen. She can be a customer on vacation, or somebody who has the customer's card. The model says 40%. If we block the payment and she is the customer, she sleeps in the lobby. If we approve it and she isn't, we pay for the room.
 
-In @fig-three-pillars, rules encode explicit knowledge and controls, machine learning combines heterogeneous signals into scores or rankings, and analysts contribute contextual judgment, novelty detection, and feedback. Their interfaces and allocation of responsibilities determine how they work together.
+The second idea is the pattern of this article. The model takes the fifteen clear cases and the analysts take the other five. That's five hours of work between three people, so they finish before lunch, and somebody has time to call the hotel in Lima (@fig-twenty-cases).
 
-## Architectural requirements in fraud prevention {#why-fraud-prevention-becomes-an-architecture-problem}
+![The same twenty cases with three ways of working. By hand, the work doesn't fit in the day. With the model alone, five cases get an answer that nobody trusts. With the pattern, the analysts spend five hours on the cases that need them. The numbers are invented.](figures/twenty-cases.svg){#fig-twenty-cases}
 
-Fraud systems commonly combine rules, supervised models, anomaly detection, and investigation to handle novelty, delayed labels, and operational constraints. @Carcillo2021 describe a layered control structure with automated and human-supervised components. @HernandezAros2024 document supervised, unsupervised, deep-learning, and other approaches used in financial-fraud detection.
+Its name is human-in-the-loop triage[^triage], and the idea fits in one sentence. The work is in the details. We have to decide where those five cases start and where they end. We need a plan for the Monday when fifty of them arrive. And somebody has to find the errors in the fifteen that nobody opened. We'll answer the three with numbers that you can repeat and with records that you can copy. If you are in a hurry, start with [the thresholds](#sec-thresholds) and come back when a word is new for you. The notes next to the text explain them.
 
-**Adversarial adaptation.** Fraudsters change strategies when detection methods become known[^adversarial] [@Bolton2002]. In credit-card fraud, this occurs alongside changes in legitimate customer behavior [@Carcillo2021]. @Lunghi2023 examine the resulting challenges of concept drift, streaming constraints, limited observability, and hostile adaptation.
+[^triage]: **Triage.** To sort the cases by the attention that they need, before anybody works on them. The word comes from the emergency room, where a nurse decides who sees the doctor first. "Human in the loop" means that people take some of the decisions of the system while it runs.
 
-[^adversarial]: **Adversarial adaptation:** Fraudsters change tactics in response to known defenses, requiring continued monitoring and revision of detection methods.
+## Why fraud prevention becomes an architecture problem {#why-fraud-prevention-becomes-an-architecture-problem}
 
-**Delayed and imperfect labels.** Labels often become available after a customer complaint or investigation[^labeldelay] [@Carcillo2021; @Lunghi2023]. Unreported fraud can remain labeled as legitimate, contaminating the training data [@Carcillo2021; @Bolton2002]. Fraud also includes different forms of abuse with distinct indicators [@Bolton2002; @HernandezAros2024]. Combining these into one positive class can discard information useful for triage and investigation. The system's decisions affect which cases are investigated and therefore which labels become available for learning and evaluation.
+If fraud were only a classification problem, a better model would solve it. Let's see how far a very good one takes us.
 
-[^labeldelay]: **Label delay and imperfection:** Confirmation depends on complaints and investigations. Undetected fraud can contaminate the legitimate class, and a binary label can obscure different forms of abuse.
+The company of our analysts receives 20,000 payments a day, and 20 of them are frauds. That share, 1 in 1,000, is the one that Stripe gives for online payments [@StripeRadar2023]. Monzo, a bank, talks about 1 in 10,000 [@MonzoPlatform2025]. Now imagine a detector that recognizes 99% of the frauds and 99% of the good customers. At the end of the day it has found almost all the frauds. It has also marked 1% of 19,980 good customers, which is 200 people. The team receives 220 alerts, and only 20 of them are frauds (@fig-base-rate). Let's say that, with better tools, a review takes ten minutes instead of an hour. The alerts still need 37 hours of work, and the team has 18.
 
-**Asymmetric error costs.** Missed fraud causes direct loss; false alarms create customer friction, investigation expense, and potential reputational harm[^asymmetric]. Investigating every case is too expensive, so suspicion scores help allocate review effort [@Bolton2002]. Detection policy must balance those costs with timely intervention [@HernandezAros2024].
+![A detector that is right 99% of the time, with 20,000 payments and 20 frauds in a day. Each circle is an alert.](figures/base-rate.svg){#fig-base-rate}
 
-[^asymmetric]: **Asymmetric error costs:** False negatives and false positives have different financial and operational consequences. Policy must reflect those differences.
+Bolton and Hand did this calculation in 2002: of every 100 payments that such a detector marks, about 9 are frauds [-@Bolton2002, p. 236]. The base rate[^base-rate] does that, and no amount of effort in the model changes the share of frauds that enter.
 
-**Time sensitivity.** Earlier detection can reduce the cost of a fraud event[^timesensitive] [@Hilal2022]. Suspicion ranking helps investigators prioritize urgent cases [@Bolton2002], while online processing imposes timing constraints on detection and response [@Lunghi2023]. The architecture determines which decisions can be automated, which require escalation, and how analyst time is allocated [@Carcillo2021].
+[^base-rate]: **Base rate.** The share of frauds among all the payments, before we look at any of them. When it's very low, even a small error in the good customers produces more alerts than all the frauds together.
 
-[^timesensitive]: **Time sensitivity:** The usefulness of a fraud decision depends on whether it arrives in time to support intervention.
+Then there's the truth, which arrives late or never arrives. When we approve a fraud, the customer complains days or months later, if she notices it [@Chen2022, p. 207]. When we block a good payment, nobody tells us: she uses another card, or she buys in another place. So we only learn the truth about the payments that our own system let pass, and the next model learns from them[^selective].
 
-These requirements affect the full lifecycle: development, monitoring, maintenance, and evolution [@Muccini2021; @Lewis2021Challenges]. They also require explicit decisions about infrastructure, quality attributes, and integration [@Nazir2024].
+[^selective]: **Selective labels.** The answers that we only know for some decisions, because the decision itself hides the others [@Lakkaraju2017]. A judge who keeps a person in jail never sees if she would have come back to the trial. A company that blocks a payment never sees if it was good.
 
-## Production components and development planning {#from-hidden-technical-debt-to-ml-enabled-fraud-systems}
+The clock doesn't help either. A person is waiting in front of a screen, and Stripe answers in less than 100 milliseconds [@StripeRadar2023]. An analyst needs minutes. She can't be inside of every payment, so somebody has to design which ones wait for her and what happens in the meantime.
 
-@Sculley2015 identify data dependencies, feature extraction, configuration, serving, monitoring, and process tooling as sources of hidden technical debt[^techdebt]. Each creates maintenance work and dependencies that need to be considered when designing a fraud system.
+And the other side reads our answers. Somebody with a hundred stolen cards can spend a few of them to learn what we block [@Lunghi2023, p. 28]. Foster Provost wrote it in a comment to the article of Bolton and Hand, before most of the tools that we use existed:
 
-[^techdebt]: **Hidden technical debt:** Maintenance burden arising from data dependencies, pipelines, configuration, serving, monitoring, and integration code around an ML model.
+::: {.pull-quote}
+> As soon as a model is put into place, it begins to lose effectiveness.
 
-![Production components in fraud operations: data flows, software, serving infrastructure, monitoring, process tools, and expert review support the model. Adapted from @Sculley2015.](../../img/system_anatomy.png){#fig-system-anatomy}
+Foster Provost, in @Bolton2002 [p. 250]
+:::
 
-Our adaptation in @fig-system-anatomy includes human review alongside the software and data infrastructure. Failures at component boundaries can impair decisions: a feature outage, an integration error, a misleading analyst view, or missing monitoring can compromise an otherwise useful prediction. @Lin2013 describe related engineering requirements for repeatable large-scale analysis, including workflows, recurring jobs, and supporting infrastructure.
+A better model helps with the arithmetic. The labels, the clock and the adversary need something around the model, like a queue, a record of each decision and a plan for the bad days. To decide what those parts are and how they talk to each other is the work of software architecture.
 
-![Planning an ML-enabled fraud system across business requirements, software development, model development, expert review, and platform infrastructure. Adapted from @Lewis2021Challenges, @Andersen2024, and @Kaestner2025.](../../img/ml_enabled_system_architecture.png){#fig-planning-view}
+## What each part gives, and what it lacks {#sec-parts}
 
-@fig-planning-view shows how these components should be planned together[^coarchitecting]. In the planning model of @Lewis2021Challenges, architecture receives business context and system requirements, defines component responsibilities, and coordinates their development. Problems identified in software engineering, data pipelines, modeling, quality assurance, or operations feed back into architectural decisions and can require changes across teams.
+A rule is a sentence that a person wrote: block the card after ten attempts in one minute. It answers in microseconds, and when a customer complains we can read why we blocked her. Its weakness is that it only knows what we already know. The person who learns that ten attempts are too many will stop at nine, and we'll write another rule. After some years there are hundreds of them, and nobody dares to delete one. Use rules for what doesn't need a probability, like a list of stolen cards or a limit that the law sets.
 
-[^coarchitecting]: **Co-architecting:** Coordinated design of the runtime system and the model-development pipeline.
+A model joins hundreds of signals that no person could join, and it reads the last payment of the night with the same attention as the first one. It answers with a score[^score]. It learned from the past, so a new kind of fraud can look normal to it, and it loses quality while the world changes[^drift]. Explaining its answer is harder than reading a rule. Use it when there are too many signals for a person and you already have labels[^label] to learn from.
 
-Conventional software development covers code, APIs, business logic, integrations, and interfaces. ML development covers model requirements, data engineering, training, and quality assurance, producing both a trained model and its supporting data pipeline. Co-versioning[^coversioning] links the deployed model to its data, parameters, and evaluation artifacts [@Lewis2021Challenges]. Our adaptation adds expert review as a component whose workflow and interfaces are specified during planning.
+[^score]: **Score.** The number that the model gives to a payment. In this article it's always the probability that the payment is a fraud, between 0 and 1. Many models return a number that looks like a probability and isn't one, and that has its own paragraph in the section about thresholds.
 
-[^coversioning]: **Co-versioning:** Traceable versions of data, features, models, evaluation artifacts, and policy thresholds allow post-incident analysis to reconstruct the decision state.
+[^drift]: **Drift.** The slow (or sudden) difference between the data that the model learned from and the data that it reads now. Customers change their habits, and fraudsters change them on purpose.
 
-## Design-pattern rationale {#sec-pattern}
+[^label]: **Label.** The true answer of a past case, fraud or good, that the model uses to learn.
 
-We propose this architecture as a reusable response to fraud operations with automated decisions and limited review capacity. A design-pattern description[^designpattern] specifies its context, competing requirements, solution, and consequences [@Lakshmanan2020; @Konieczny2025].
+An analyst can do something that the other two can't: she can find out more. She calls the customer, or she notices that five new accounts sent a photo of the same kitchen. She can also say that she has never seen something like this. But her day has a limited number of hours, and the cases that reach her are the hard ones. In an experiment with real payments of the gray zone, professional analysts were right in 62% of them [@Jesus2021, table 1]. Use her time where the model doubts and the error is expensive (@fig-three-pillars).
 
-[^designpattern]: **Design pattern:** A reusable solution to a recurring problem in a specific context, documented with its forces, solution, and consequences.
+![What the rules, the model and the analysts give to the system, and what each one lacks. In the rest of the figures they keep these colors.](figures/three-pillars.svg){#fig-three-pillars}
 
-Existing work provides several ways to document this design knowledge[^mlpatterns]. @Washizaki2020 catalog architecture patterns and anti-patterns for ML systems; @Heiland2023 extend the repository of patterns for AI-based systems. @Jarvenpaa2024 examine reusable architectural tactics, and @Cruz2023 address architecture rationale and evaluation.
+## The model is a small box {#from-hidden-technical-debt-to-ml-enabled-fraud-systems}
 
-[^mlpatterns]: **ML architecture patterns:** Washizaki et al. identify 33 ML patterns and anti-patterns. Heiland et al. document 70 AI-system patterns.
+On a whiteboard, the model goes in the center and takes half of the space. In the code it's one of the small parts. Sculley et al. drew it as a small box surrounded by big ones, and they calculate that in a mature system at most 5% of the code is machine learning [-@Sculley2015, p. 4-5]. The other 95% also needs maintenance, and its cost has a name[^debt]. @fig-system-anatomy starts from their drawing and adds what fraud needs: the policy, and the analysts with their queue.
 
-@Andersen2024 catalog HIL patterns[^hilpatterns] for data preparation, training, operation, monitoring, and explanation. These patterns give human participation defined responsibilities within the system. The broader HIL-ML literature includes active learning, interactive ML, and machine teaching[^hitlml], with different forms and timing of expert intervention [@MosqueiraRey2023]. In deployed systems, recommendation support, active moderation, corrective feedback, continuous learning, and explanation are relevant to fraud review queues, analyst overrides, escalation, and feedback capture [@Andersen2024].
+[^debt]: **Hidden technical debt.** The work that we leave for later when we choose the quick way, with the interest that we pay on it. In a system with ML most of it is outside of the model, in the code that moves and checks the data.
 
-[^hilpatterns]: **HIL patterns:** Reusable designs for human participation in data preparation, training, operation, monitoring, and explanation.
+![The code of the model is a small part of the system. Adapted from Sculley et al. (2015, fig. 1), with the policy and the analysts.](figures/system-anatomy.svg){#fig-system-anatomy}
 
-[^hitlml]: **HIL-ML approaches:** Active learning, interactive ML, and machine teaching differ in how and when human expertise contributes to learning.
+These systems break where two boxes touch. A team changes the name of a column, the model starts to receive an empty value, and for a whole weekend all the phones look new. Nobody made a mistake inside of their own box. In 20 interviews, Lewis et al. counted 140 problems like this one, where somebody assumed something false about another part. Of the information that nobody had shared, 36% was about the model, like how to call it or how to read its answer [-@Lewis2021Mismatch, p. 134-135].
 
-![ML-enabled HIL fraud triage as a design pattern: context, competing requirements, solution, consequences, and related patterns. Synthesized from @Lakshmanan2020, @Andersen2024, @Heiland2023, @Cruz2023, and @Jarvenpaa2024.](../../img/pattern_context_forces_consequences.png){#fig-pattern-card}
+So we plan the parts together (@fig-planning-view), and the analysts are one of them. In a Dutch bank they joined the project when the model was finished. The data scientists had described its signals with their own words, and the analysts had to write a translation document to understand them [@Dobbe2024, p. 20, 32]. Invite an analyst to the first meeting. She will read that screen 100 times a day, so she's the first person who can tell you what is missing.
 
-The context in @fig-pattern-card is a fraud operation where review demand exceeds analyst capacity, some cases require immediate action, attackers adapt, and errors have different costs [@Bolton2002; @Carcillo2021; @Jalalvand2024; @Ghadermazi2024]. Response time, customer friction, detection coverage, human oversight, and available expertise impose competing requirements [@Bolton2002; @Jalalvand2024; @Alves2025].
+![Who plans what. The questions of each group change the work of the others, so the architecture is the place where they meet. Adapted from Lewis et al. (2021), Andersen & Maalej (2024) and Kästner (2025).](figures/planning-view.svg){#fig-planning-view}
 
-The solution combines rules, scoring, policy, analyst review, and feedback [@MosqueiraRey2023; @Andersen2024]. Expected benefits include more efficient use of analyst time, lower friction on low-risk traffic, and more transparent decision governance [@Andersen2024; @Ghadermazi2024; @Alves2025]. Adoption requires calibration, queue management, traceability, versioning, and additional integration work [@Lewis2021Challenges; @Cruz2023; @Nazir2024]. Documenting these consequences helps teams assess the pattern against their operating conditions [@Richards2025].
+# The pattern {#part-pattern .part}
 
-## Pattern components and routing {#sec-anatomy}
+::: {.standfirst}
+What the pattern is, where it comes from, who uses it, and the path of one payment from the first rule to the desk of the analyst.
+:::
 
-The model consumes features and estimates risk. The policy layer[^scorepolicy] combines that estimate with operating goals and constraints. The system then approves, blocks, escalates, or routes the case to review (@fig-score-policy-action).
+## The pattern in one page {#sec-pattern}
 
-[^scorepolicy]: **Decision policy:** Explicit logic that combines model scores with business and operational constraints to select an action.
+A design pattern[^pattern] is a solution that several teams found for the same problem, written down so that the next team doesn't start from zero. The name of ours is long (ML-enabled human-in-the-loop triage), and the mechanism is short. A payment meets the rules first. If they don't decide, the model gives it a score. Then the policy reads the score and chooses one of three actions: approve it, block it, or send it to an analyst. Her answer goes back to the parts that came before. @fig-pattern-card has the complete card, with its costs.
 
-![Risk scoring, decision policy, and action: the model estimates risk, the policy layer applies operational constraints, and the system executes the selected action.](../../img/score_policy_action.png){#fig-score-policy-action}
+[^pattern]: **Design pattern.** A solution with a name, the situation where it works, and its consequences, including the bad ones. A blueprint tells you what to build. A pattern also tells you when you shouldn't.
 
-A separate policy layer makes the rules governing business actions inspectable [@Chen2022]. It can account for guardrails, analyst capacity, time sensitivity, customer value, regional policy, and legal requirements [@Ghadermazi2024; @Jalalvand2024; @Kaestner2025]. Teams can revise these decisions independently of model training.
+![The card of the pattern. Its fields are the ones that Heiland et al. (2023) use in their catalog.](figures/pattern-card.svg){#fig-pattern-card}
 
-![Reference architecture of ML-enabled HIL triage: rules handle explicit cases, ML scores the remaining cases, and policy routes them to approval, analyst review, or automatic mitigation.](../../img/hil_triage_reference_architecture.png){#fig-reference-architecture}
+When we write "block", think of any measure that puts pressure on the payment[^mitigation]. The money can wait until tomorrow, or the customer can confirm who she is with a document. Airbnb, for example, uses small charges that the owner of the card has to confirm [@Airbnb2018], and for a good guest that is much better than a cancelled trip.
 
-In @fig-reference-architecture, deterministic rules handle cases covered by explicit controls near the entry point. The remaining cases reach the scoring layer. Policy may approve low-risk cases automatically, mitigate clear high-risk cases, and route ambiguous cases to analysts. This gives escalation logic a defined location and separates risk estimation from decision governance.
+[^mitigation]: **Mitigation.** Any action that reduces the damage of a possible fraud: block, hold, ask for another check, or lower a limit. The ones that you can undo are the best place to start.
 
-Learning to defer[^l2d] studies the allocation of cases between automated prediction and expert review. Its treatment of expert accuracy, availability, and capacity provides a basis for investigating routing policies in this architecture [@Alves2025].
+## Where it comes from {#sec-origin}
 
-[^l2d]: **Learning to defer (L2D):** A framework for deciding whether to handle a case automatically or route it to an expert, accounting for their expected performance.
+The idea isn't ours. Chow studied in 1970 a classifier that can refuse to answer, so a person takes those cases [@Hendrickx2024, sec. 1]. In 2002 it was already in the literature about fraud. Bolton and Hand recommend "a graded system of investigation", where the highest scores get an immediate and expensive one and the next ones get a cheaper look [-@Bolton2002, p. 246]. In the same publication, Provost separates the cases that a system can close alone from the ones where the computer and the person work together [p. 250]. Our gray zone is there, 24 years before our talk (@fig-origins).
 
-## Analyst workflow and feedback {#analysts-are-a-runtime-component}
+![Fifty-six years of the same idea. Each source is in the references.](figures/origins.svg){#fig-origins}
 
-Analyst review is a runtime component[^analystcomp] with specified inputs, decision authority, escalation paths, and outputs [@Ding2023; @MosqueiraRey2023; @Andersen2024]. Its design determines what evidence reviewers receive and how their conclusions affect the system.
+If you know the patterns for systems with ML, you'll recognize the relatives of this one in @tbl-relatives. The first version of our card had one with the name "deterministic post-model gating", and the text never explained it. It's the second row of the table: some fixed rules check the output of the model before anybody uses it.
 
-[^analystcomp]: **Analyst workflow:** A review process with structured inputs, such as ranked cases and reason codes, and structured outputs, such as decisions and feedback.
+| Pattern | What we take from it |
+|:-----------------------|:-----------------------------------|
+| Distinguish business logic from ML models [@Washizaki2020, p. 3; @Heiland2023, p. 191] | The score and the policy are separate parts, so you can change one without touching the other. |
+| Encapsulate ML models within rule-based safeguards [@Heiland2023, p. 189-190] | A few fixed rules have the last word over the model, like a limit of blocks per hour. |
+| Active moderation [@Andersen2024, p. 155-156] | People decide only the cases where the model can't give a reliable answer. |
+| Closed-loop intelligence [@Washizaki2020, p. 3] | The answers of the people return to the system in a form that it can use. |
+| Neutral class [@Lakshmanan2020, p. 117-121] | "Inconclusive" is a valid answer in the record of a review. |
+| Learning to defer [@Alves2025] | A later step, where a second model chooses the analyst for each case. |
 
-![Collaboration between analysts and ML: models prioritize cases and reduce search effort; analysts provide contextual judgment, escalation decisions, and feedback for calibration and learning.](../../img/bidirectional_human_ml_collaboration.png){#fig-bidirectional}
+: The relatives of the pattern. {#tbl-relatives tbl-colwidths="[45,55]"}
 
-@fig-bidirectional shows this exchange. Models help analysts focus their attention. Analysts interpret evidence, handle exceptions, and provide feedback during production operation. Depending on the intervention, they act as reviewers, collaborators, or teachers [@MosqueiraRey2023]. Tools for anomaly reasoning and management also need to support explanation, action, and iterative investigation [@Ding2023].
+## Who uses it {#sec-who}
 
-![Feedback paths in HIL triage: analyst outcomes support rule maintenance and model improvement, including review of cases resolved automatically.](../../img/hil_triage_feedback_architecture.png){#fig-feedback-architecture}
+@tbl-companies has the public cases that we found. They come from the companies themselves or from researchers who studied them, and none of them publishes everything. Even so, the same skeleton appears again and again, with different names.
 
-Review outcomes should support relabeling, rule creation, threshold revision, and post-incident analysis. @Kadam2024 examine how analyst feedback can be propagated to related transactions[^feedbackprop], allowing sparse annotations to contribute to model improvement. This is useful when attacks are weakly characterized or previously unseen. Expert review in open-set recognition[^openset] offers a related approach to handling novelty and uncertainty [@Yuan2026].
+| Company | What they do with the gray zone |
+|:-----------------|:------------------------------------------|
+| ![](figures/logo-stripe.svg){.logo} Stripe | The score goes from 0 to 99. By default, 75 or more is blocked, and 65 to 74 is elevated risk, which can go to a review queue [@StripeRisk]. The payment normally has passed already, and the reviewer can refund it [@StripeReviews]. |
+| ![](figures/logo-monzo.svg){.logo} Monzo | The models only detect. Another part chooses the action, and each action has a limit that stops it and calls an engineer [@MonzoPlatform2025]. |
+| ![](figures/logo-card.svg){.logo} Worldline | Five layers, from the terminal to the investigators. Four are automatic, and people check around 100 cards a day [@DalPozzolo2018, p. 3785-3786, 3791]. |
+| ![](figures/logo-grab.svg){.logo} Grab | A model without labels looks for new kinds of fraud, and experts analyze what it finds [@GrabAnomaly2023]. |
+| ![](figures/logo-bank.svg){.logo} A Dutch bank | Rules produce the alerts of money laundering, a model filters them, and the analysts decide [@Dobbe2024, p. 16-17]. |
+| ![](figures/logo-uber.svg){.logo} Uber | A variant: the system proposes new rules, and the analysts approve the rules instead of the payments [@Zelvenskiy2022]. |
 
-[^feedbackprop]: **Feedback propagation:** Reuse of analyst annotations across related observations, such as transactions connected in a graph.
+: Public cases of the pattern. {#tbl-companies tbl-colwidths="[24,76]"}
 
-[^openset]: **Open-set recognition:** Identifying observations outside the known classes. Expert review can help characterize these unfamiliar cases.
+Having a queue doesn't mean having a good one. In a survey of 1,278 professionals of online shops, they open 21% of their orders by hand, and in more than four of each five the answer is yes [@MRC2026, p. 8, 30]. That's a lot of work to say yes, and the part about costs is about how to avoid it.
 
-The yellow return paths in @fig-feedback-architecture connect automatically approved and mitigated cases to retrospective analyst review[^retrospective]. Sampling these cases helps identify false positives and false negatives, then assess whether labels, thresholds, rules, or routing logic need revision. Errors may become visible after deployment through edge cases, data drift, or changed operating conditions [@Tan2026; @Chen2022]. Structured review supplies corrections and additional labels [@Andersen2024], including when only a subset of predictions can be verified manually [@Chen2022]. @Kadam2024 report improvements in robustness, recall, and performance on unseen fraud patterns through reuse of human feedback.
+## How a payment crosses the system {#sec-anatomy}
 
-[^retrospective]: **Retrospective audit:** Review of automatically resolved cases to detect errors and assess changes to labels, thresholds, rules, or routing logic.
+The model answers how probable it is that a payment is a fraud. The policy[^policy] answers what we do about it. It's tempting to join both in one line of code (if the score is over 0.8, block), and then the people who train the model are also deciding which customers we lose. Monzo keeps them apart, and describes its detectors like this:
 
-![Operational learning in HIL triage: observed outcomes and analyst feedback inform updates to rules and models.](../../img/operative_learning.png){#fig-operative-learning}
+[^policy]: **Policy.** The part that turns a score into an action. It knows the costs, the thresholds, the amount of the payment and how many cases are waiting. It's ordinary code that anybody in the company can read.
 
-@fig-operative-learning summarizes the feedback cycle. Once outcomes become available, they inform rule maintenance and model development. The architecture needs a return path from operational decisions to the components that can be revised.
+::: {.pull-quote}
+> They detect fraud but share no opinion on what to do about it.
 
-![Analyst workbench for HIL fraud triage: ranked cases, risk bands, reason codes, service-level timers, action controls, and structured feedback fields. Synthesized from @Jalalvand2024, @Ghadermazi2024, and @Alves2025.](../../img/analyst_queue_ui_mockup.png){#fig-analyst-workbench}
+Sam Kelsey, engineer at Monzo [@MonzoPlatform2025]
+:::
 
-The workbench[^workbench] in @fig-analyst-workbench presents the case information needed for investigation and captures its outcome. Alert-prioritization research identifies workload, context, analyst skill, assignment, and review efficiency as operational concerns [@Ghadermazi2024; @Jalalvand2024]. Learning-to-defer research also accounts for differences in expert performance and availability [@Alves2025].
+The separation pays off on the day that something changes. A new model needs new thresholds, because its 0.8 doesn't mean the same as the 0.8 of the old one [@Sculley2015, p. 7]. When a review becomes more expensive, you change the policy and leave the model alone (@fig-score-policy-action).
 
-[^workbench]: **Analyst workbench:** An interface with case rankings, risk bands, reason codes, service-level agreement (SLA) timers, action controls, and structured feedback fields.
+![The model gives a number, the policy compares it with two thresholds, and the action follows. The thresholds are the ones of our invented company.](figures/score-policy-action.svg){#fig-score-policy-action}
 
-The interface should expose case priority, contributing signals, deadlines, and available actions. It should communicate uncertainty and make oversight and intervention understandable at the point of use [@Amershi2019HAI]. Uber's Project RADAR provides an industry example of human review used to validate and put candidate fraud rules into operation [@Zelvenskiy2022].
+@fig-reference-architecture has the whole path. Let's follow the payment of the hotel in Lima.
 
-## System evaluation {#evaluation-must-fit-the-socio-technical-system}
+1. The payment arrives and gets an id. Everything that we learn about it, now or in three months, will carry that id.
+2. The rules look at it. Her card isn't stolen, as far as we know, and she hasn't tried forty times. They let it continue.
+3. The model says 40%. A second detector says how different this payment is from everything that the model knows, and it finds nothing special, because many people travel.
+4. The policy compares the 40% with its thresholds. It's in the gray zone, so the payment waits and the case enters the queue.
+5. An analyst calls the hotel. The customer is there, with her suitcase and her new phone. The analyst approves the payment and writes why.
+6. The answer joins the rest of the record. Next month it will be one more example for the model.
 
-Evaluation should cover the interactions between model outputs, analyst interpretation, workflow, and organizational action [@Lewis2021Challenges; @Nazir2024; @Dobbe2024]. These interactions determine how an ML component performs within the larger work system [@Salwei2022]. We organize the measures into four areas[^fourlayers], with policy behavior assessed across them.
+![The complete path of a payment. The continuous lines are the decision, and the dashed ones are what the system learns from it.](figures/reference-architecture.svg){#fig-reference-architecture}
 
-[^fourlayers]: **Evaluation areas:** Data and input quality; model and decision quality; queue and analyst operations; runtime and platform quality. Policy behavior and trade-offs connect these areas.
+Some cases don't start with a payment. A bank warns us about an account, the police ask for information, or a customer says that she never bought a drone. These cases enter the same queue and leave the same record, with the name of the source in it. The analysts work on them anyway, so it's better if the system knows.
 
-![Evaluation of data quality, model and decision quality, queue operations, runtime health, and policy behavior. Synthesized from @Lewis2021Challenges, @Jalalvand2024, @Ghadermazi2024, @Alves2025, @Chen2022, and @Tan2026.](../../img/metrics_and_tradeoffs_framework.png){#fig-metrics-framework}
+## The two doors of the queue {#sec-doors}
 
-@fig-metrics-framework links technical measures to the conditions under which the system is used [@Dobbe2024; @Fazelpour2025]. **Data and input quality** includes distribution shifts, missing features, and stale inputs, all of which can impair predictions [@Lewis2021Challenges; @Chen2022; @Kaestner2025]. **Model and decision quality** includes precision among the cases selected for review[^precisionk], recall on confirmed fraud, calibration, and deferral rate[^deferral] [@Chen2022; @Alves2025].
+A case can need a person for two different reasons [@Hendrickx2024, sec. 2.2]. The first one is ambiguity: the model knows many payments like this one, and a good part of them were frauds. The second one is novelty[^novelty]: the model has never seen anything like it. The score only tells us about the first reason. A new kind of fraud can receive a score of 1%, and the model gives that answer with total calm.
 
-[^precisionk]: **Precision@k:** Precision among the top-*k* ranked cases. Choosing *k* to match review capacity makes the measure relevant to the analyst queue.
+[^novelty]: **Novelty.** How far a case is from everything that the model learned. A simple way to measure it is the distance to the most similar cases of the past. It needs no labels, so it works on the first day of a new fraud.
 
-[^deferral]: **Deferral rate:** The fraction of cases routed to human review. This rate affects analyst workload and is controlled through routing policy.
+So the queue has two doors (@fig-two-doors). Through the first one enter the scores of the gray zone. The second one is for the strange payments, whatever their score is. Grab built the second door with a model that learns without labels, and its experts study what comes through it [@GrabAnomaly2023]. There's no probability here to compare with a cost, so we give this door a number of places per day and take the strangest cases first.
 
-**Queue and analyst operations** includes backlog, review latency, analyst agreement, workload, and SLA compliance [@Jalalvand2024; @Ghadermazi2024; @Alves2025]. **Runtime and platform quality** includes latency, error rates, uptime, and observability [@Lewis2021Challenges; @Tan2026].
+![Two reasons to ask an analyst. The dots are invented payments, placed by two of their signals.](figures/two-doors.svg){#fig-two-doors}
 
-Approval, review, and block rates describe policy behavior[^policy] [@Chen2022]. The organization sets the policy that converts risk estimates into actions under its operating constraints [@Lewis2021Challenges; @Kaestner2025]. Tracking these rates alongside threshold sensitivity and queue saturation helps assess the consequences of policy changes.
+## Three records and one id {#sec-contract}
 
-[^policy]: **Policy behavior:** The traffic split across approval, review, and blocking, together with its sensitivity to thresholds and capacity limits.
+Three records travel between the parts, and a fourth one arrives weeks later with the truth (@fig-data-contract). All of them carry the same `decision_id`, so one query is enough to rebuild the story of a payment. Together they are the data contract[^contract] of the pattern. This is the record that our analyst leaves after her call:
 
-The trade-offs in @fig-metrics-framework depend on the operating context [@Fazelpour2025]. Faster responses allow less time for investigation; higher detection coverage may increase customer friction; more human review requires capacity; frequent adaptation increases the work needed for auditability [@Chen2022; @Jalalvand2024; @Alves2025]. Architectural decisions should document how these requirements are balanced and evaluated [@Lewis2021Challenges; @Nazir2024; @Cruz2023; @Kaestner2025; @Richards2025].
+[^contract]: **Data contract.** The agreement about what one part gives to the next: the fields, their types, and what each one means. We write it as a JSON Schema, a standard format that a program can check in every message.
 
-## MLOps and platform engineering {#mlops-and-platform-engineering-are-part-of-the-argument}
+```json
+{
+  "decision_id": "d-000417",
+  "analyst_id": "a-02",
+  "opened_at": "2026-12-28T08:04:10Z",
+  "closed_at": "2026-12-28T08:12:55Z",
+  "saw_score_first": false,
+  "outcome": "legitimate",
+  "alert_was_right": true,
+  "reason_codes": ["new_device", "confirmed_by_phone"],
+  "action": "approve",
+  "note": "On vacation. She bought the phone yesterday."
+}
+```
 
-The pattern has a lifecycle[^mlops] in which monitoring and analyst feedback inform maintenance, retraining, and system evolution [@Lewis2021Challenges]. These signals also support data curation, feature maintenance, and policy revision [@Tan2026; @Kaestner2025].
+Some of these fields look like details until you miss them. The outcome accepts `inconclusive`, because experts don't always agree, and you can't add that answer to the cases of last year [@Lakshmanan2020, p. 117-121]. The field `alert_was_right` exists because many alarms that analysts call false are correct alarms with a good explanation [@Alahmadi2022]. A payment from Lima at three in the morning is strange, and the system did well in asking.
 
-[^mlops]: **MLOps lifecycle:** Data capture, feature generation, training, evaluation, deployment, monitoring, analyst review, and feedback. Return paths support data curation, model improvement, and policy revision.
+The other records have their own lessons. The score carries the version of the model that produced it, because a number alone doesn't say where it came from [@Sculley2015, p. 6]. The decision has the version of the policy and its reason. If we picked the case for a random sample, it also has the probability of being picked, and we'll need it to count errors in [the section about the sample](#sec-sampling).
 
-![MLOps lifecycle for HIL fraud systems: monitoring and analyst feedback support data curation, model improvement, and policy revision. Adapted from @Lewis2021Challenges, extended with platform-engineering concepts from @Tan2026, and specialized for fraud feedback using @Kadam2024.](../../img/mlops_feedback_lifecycle.png){#fig-mlops-lifecycle}
+![The three records of a decision, and the one that arrives later. The schemas are in the [folder `pattern/contract`](https://github.com/jospablo777/fraud_ml_design_pattern/tree/main/pattern/contract) of the repository, with an example of each one.](figures/data-contract.svg){#fig-data-contract}
 
-The upper part of @fig-mlops-lifecycle covers data capture, feature generation, training, and evaluation. The lower part covers deployment, monitoring, analyst review, and feedback. Its return paths distinguish updates to datasets and feature pipelines, improvements to models, and revisions to rules, thresholds, or routing policy.
+## When the score is late {#sec-late}
 
-These paths require dependable data infrastructure. @Lin2013 describe workflows, recurring jobs, and infrastructure for repeatable large-scale analysis. @Konieczny2025 document patterns for ingestion, transformation, lineage, and pipeline quality. The distinction between annotation, interactive steering, and teaching in HIL systems also helps identify how different feedback signals should be used [@MosqueiraRey2023].
+One day the model doesn't answer. The policy has 100 milliseconds for the whole decision, and it can't wait forever, so it needs a deadline and a plan B[^fallback]. In @fig-late-score the deadline is at 80 milliseconds.
 
-Monitorability[^monitorability] supports maintenance and evolution [@Lewis2021Challenges]. Teams also need to identify mismatches between the assumptions of different roles and components [@Lewis2021Mismatch]. Platform support can provide repeatable processes for deployment, observability, and governance [@Tan2026], while fraud-specific feedback methods connect analyst outcomes to model maintenance [@Kadam2024].
+[^fallback]: **Fallback.** What the system does when a part doesn't answer. Another name for the idea is graceful degradation: the system works a bit worse for a while, and it keeps working.
 
-[^monitorability]: **Monitorability:** The ability to observe data quality, model quality, service health, and queue health during operation.
+The first plan that comes to mind is to send those payments to the analysts. The arithmetic says no. Our company receives 14 payments a minute, so ten minutes without scores are 139 cases, and the team can review 108 in a whole day. The second plan is to block everything, and it has been tried. On February 15, 2019, a processor of payments in Canada was out for eight hours, and the rules that it had left for those cases declined the 600,000 transactions that arrived, the good ones too [@Visa2022].
 
-The shared platform[^mlplatform] in @fig-mlops-lifecycle provides versioning, feature storage, a model registry, observability, and governance. These services support traceability and reduce duplicated infrastructure work across teams.
+![A decision in 100 milliseconds, when the score arrives on time and when it doesn't. The times are invented.](figures/late-score.svg){#fig-late-score}
 
-[^mlplatform]: **ML platform:** Shared infrastructure for versioning, feature storage, model registration, observability, and governance.
+Ours looks at the amount. After the rules, only 1 payment in 1,000 is a fraud, so approving the small ones is the cheapest answer. The large ones wait, because a fraudster who notices the problem will use it. Write in the record that the score was late, and calculate it when the model returns: those payments need a second look. And try the plan before you need it. Turn off the model on a quiet morning and watch what happens.
 
-## Expected benefits and implementation costs {#what-the-pattern-improves-and-what-it-costs}
+# The costs decide {#part-costs .part}
 
-The pattern is intended to allocate analyst attention to cases where expert judgment is useful [@Jalalvand2024; @Alves2025]. Automatic handling of clear low-risk and high-risk cases can reduce customer friction and intervention delays [@Jalalvand2024; @Kaestner2025]. Separating policy from inference makes decision logic easier to inspect [@Chen2022; @Lewis2021Challenges], and structured review outcomes provide inputs for rule maintenance and model improvement [@Andersen2024; @MosqueiraRey2023].
+::: {.standfirst}
+Where the gray zone starts and ends, how many cases fit in it, how to check the decisions that nobody looked at, and when it's better to do something simpler.
+:::
 
-Adoption adds components and integration work [@Lewis2021Challenges; @Nazir2024]. Queue monitoring must cover backlog, latency, workload, and assignment quality [@Jalalvand2024; @Ghadermazi2024]. Decision logic needs versioning and an audit trail, and feedback data needs defined capture and governance practices [@Lewis2021Challenges; @Cruz2023]. Software engineers, data scientists, risk operators, and analysts must coordinate changes to shared system behavior [@Nazir2024; @Richards2025]. These costs belong in the adoption decision.
+## Choosing the thresholds {#sec-thresholds}
 
-### Common failure modes {#anti-patterns-worth-naming}
+The gray zone needs two numbers, the place where it starts and the place where it ends. We could write 0.5 and 0.9, because they look reasonable. We can also calculate them, and we only need to know what each error costs (@tbl-costs).
 
-**Coupling scoring and policy.**[^coupling] When a model output directly triggers an action, the governing business logic can become difficult to inspect [@Lewis2021Challenges; @Washizaki2020]. Tight coupling also complicates diagnosis: failures may arise from the model, the business logic, or their interaction [@Washizaki2020]. The separate policy layer described in @sec-anatomy makes these responsibilities explicit and allows decision logic to be revised independently [@Washizaki2020; @Kaestner2025].
+| What happens | Symbol | In our company | Where it comes from |
+|:----------------------|:-:|--------:|:-----------------------------|
+| We approve a fraud | $L$ | $200 | The amount of an average fraud |
+| We block a good customer | $F$ | $40 | The profit of the sale, and some of her next purchases |
+| An analyst reviews a case | $R$ | $5 | Ten minutes, at $30 an hour |
 
-[^coupling]: **Scoring–policy coupling:** Direct dependence of business actions on model outputs without explicit, separately maintained decision logic.
+: The three costs of our invented company. {#tbl-costs tbl-colwidths="[30,12,18,40]"}
 
-**Unstructured review outcomes.**[^unstructured] Free-text notes alone make analyst conclusions difficult to reuse [@MosqueiraRey2023]. Structured fields for outcome, reason code, confidence, and suggested action make feedback available to operation, monitoring, and subsequent improvement [@Andersen2024; @MosqueiraRey2023]. Notes can retain the context needed to interpret those fields.
+Let's call $p$ the probability that a payment is a fraud. If we approve it, we lose $L$ when it's a fraud, so the average cost of approving is $p L$. If we block it, we lose $F$ when the customer is good, and the average cost is $(1 - p) F$. A review costs $R$ every time, if the analyst never makes a mistake. For each payment we choose the cheapest of the three.
 
-[^unstructured]: **Unstructured review:** Review records that lack consistent outcome fields, limiting their use in evaluation and maintenance.
+Approving is cheaper than asking while $p L < R$. Blocking is cheaper than asking when $(1 - p) F < R$. The review is worth it between those two points:
 
-**Incomplete operational design.** Queue design, escalation logic, and the analyst interface require attention during development. Alert volume can overwhelm reviewers, and workload, fatigue, skill, and case context affect review quality [@Jalalvand2024]. These requirements need to be coordinated with model development and system maintenance [@Lewis2021Challenges; @Nazir2024].
+$$
+\frac{R}{L} \; < \; p \; < \; 1 - \frac{R}{F}
+$$
 
-**Insufficient monitoring.** @Lewis2021Challenges identify monitorability as an architectural driver for maintenance and evolution. Queue overload, rising analyst disagreement, and calibration drift can indicate degradation while the service remains available [@Lewis2021Challenges; @Jalalvand2024]. Monitoring should cover these conditions from deployment.
+In our company, that is between 2.5% and 87.5%. Without analysts there would be only one threshold, $F / (F + L)$, and it's 16.7% [@Elkan2001, eq. 2]. Look at that number again. Just over it, we would block customers who are good in five of every six cases, because a fraud costs five times more than an angry customer. The gray zone exists to avoid that. Tortorella published this method of two thresholds in 2000 [@Hendrickx2024, sec. 5]. In @fig-thresholds you can see the three costs and move them.
 
-**Unmanaged integration complexity.**[^pipelines] @Washizaki2020 describe the ML anti-patterns "glue code" and "pipeline jungles." In fraud systems, feature joins, rule engines, scoring services, case queues, and alerting tools can accumulate under delivery pressure. Shared interfaces, traceability, and versioning help keep these dependencies maintainable [@Washizaki2020; @Lewis2021Challenges; @Kaestner2025].
+![What each action costs on average, for each probability of fraud. We choose the lowest line. In this example the analyst also makes mistakes: she approves 10% of the frauds and blocks 5% of the good customers.](figures/thresholds.svg){#fig-thresholds .interactive}
 
-[^pipelines]: **Pipeline jungle:** A collection of interdependent processing steps and services whose interfaces and maintenance responsibilities are poorly defined.
+The formula assumes three things that aren't true in your company, so let's take them one by one.
 
-These failure modes identify requirements for adopting the pattern: explicit policy, structured feedback, operational design, monitoring, and maintainable integrations [@Washizaki2020; @Andersen2024; @Lewis2021Challenges]. Documenting the responsibilities and failure conditions supports architectural review across software, data, policy, and analyst work [@Richards2025; @Cruz2023].
+The first is that the analyst is always right. Say that she approves a share $m$ of the frauds and blocks a share $f$ of the good customers. The two thresholds become
 
-## Contribution to ML-enabled software architecture {#why-this-matters-for-a-new-but-important-field}
+$$
+\frac{R + f F}{L (1 - m) + f F}
+\qquad \text{and} \qquad
+1 - \frac{R + m L}{F (1 - f) + m L}
+$$
 
-@Muccini2021 call for better architecting practices and clearer standards for ML-based systems. @Nazir2024 consolidate design challenges, practices, and architectural decisions. Existing work covers hidden technical debt, architecture mismatch, HIL patterns, monitorability, evaluation, and internal platforms; documenting their application to specific domains can help teams use that knowledge.
+With $m$ = 10% and $f$ = 5%, the review is worth it between 3.8% and 57%. These are the thresholds of our company from here on. The upper one moved the most, because sending a very probable fraud to somebody who approves one of every ten is a bad deal. With the analysts of the experiment that we mentioned, who only recognized 36% of the frauds [@Jesus2021, table 1], the gray zone goes from 14.5% to 17.7%. It almost disappears. That was a hard exam, because all its cases came from the gray zone. Still, the lesson is to measure your own analysts before you trust the formula.
 
-Fraud operations make the interactions between these concerns visible. Decisions affect financial loss, customer experience, investigation workload, escalation, and organizational risk. A socio-technical account includes human and institutional decisions within the system boundary [@Dobbe2024], considers workflow, users, technology, and organizational context together [@Salwei2022], and treats ML as part of an operational product [@Kaestner2025]. HIL research provides methods for specifying how people participate in that system [@MosqueiraRey2023; @Andersen2024].
+The second is that the score is a probability. In the data of Worldline, of the cards with a score over 0.95, only 23% were frauds [@Carcillo2018, fig. 4]. Their model learned from examples where half of the cases were frauds, so it saw thieves everywhere. If yours learned like that, calibrate it first[^calibration]. If you can't, try many pairs of thresholds with the payments of the past and keep the cheapest pair [@Hendrickx2024, sec. 5].
 
-Our contribution is to document the combination of rules, scoring, policy, analyst review, and feedback as a reusable architecture for fraud operations. It builds on established HIL approaches and ML pattern catalogs [@Washizaki2020; @Andersen2024]. The description identifies component responsibilities, routing and feedback mechanisms, governance requirements, and adoption costs, following production ML engineering and architectural practice [@Kaestner2025; @Richards2025].
+[^calibration]: **Calibrated.** A model is calibrated when its numbers mean what they say: of 100 payments with a score of 0.30, about 30 are frauds. You can check it with a table of old payments, sorted by score.
 
-## Open questions
+The third is that all the frauds cost $200. The policy knows the amount of each payment, so it can use it as $L$. For a payment of $1,000 the gray zone starts at 0.8%, and for one of $20 it starts at 35% (@fig-band-changes). Under $7 no review pays for itself in our company, so nobody will spend ten minutes on a coffee.
 
-**Policy optimization.** How should routing policy adapt to risk scores, analyst capacity, SLA pressure, and business value over time?
+![How the gray zone moves. Each row changes one thing in our invented company.](figures/band-changes.svg){#fig-band-changes}
 
-**Feedback quality.** Which analyst signals lead to useful system improvements, and how should analyst disagreement be represented? Learning-to-defer research considers expert heterogeneity and capacity constraints [@Alves2025]. Their interaction with fraud-specific roles and queue dynamics needs further study. Expert review for unknown attack detection through open-set recognition offers a related direction to investigate [@Yuan2026].
+The cost $F$ is the hard one to estimate, because the customer who leaves doesn't send an invoice. Amarasinghe et al. add two things: the probability of losing the sale, and the probability of losing the customer multiplied by what she would have bought later [-@Amarasinghe2024, p. 6 of the extended version]. Start with that and write down what you assumed. The formulas are in a file of Python without dependencies, [`policy.py`](https://github.com/jospablo777/fraud_ml_design_pattern/blob/main/pattern/policy.py), so you can try your numbers there:
 
-**Architecture evaluation.** How should scenario-based evaluation be adapted to fraud operations? Existing work addresses architecture evaluation for ML systems [@Cruz2023; @Nazir2024]. Fraud-specific scenarios should exercise queue saturation, feature outages, delayed labels, and adversarial shifts to assess behavior after deployment [@Jalalvand2024; @Chen2022; @Lunghi2023].
+```python
+from policy import Costs
 
-**Internal platforms.** Which capabilities should be shared across fraud and risk teams? Fragmented scripts, dashboards, and services can make coordination, orchestration, and operational visibility difficult. @Lin2013 describe these infrastructure problems across data workflows and frameworks. Internal ML platforms can support automation, monitoring, deployment, and developer experience [@Tan2026]. Orchestration, observability, provenance, and infrastructure maintenance are relevant requirements for such a platform [@Kaestner2025].
+costs = Costs(loss=200, friction=40, review=5, missed=0.10, stopped=0.05)
+costs.band()                 # (0.038, 0.569)
+costs.cut_without_analyst()  # 0.167
+```
 
-**LLMs in analyst workflows.**[^llm] How can case summarization, natural-language explanations, and conversational investigation support be integrated with structured feedback and audit requirements? LLM components introduce requirements for interface design, validation, observability, guardrails, and evaluation [@Tan2026]. Their role in this pattern requires further design and assessment, particularly where generated summaries or explanations inform analyst decisions.
+## How many cases fit in a day {#sec-capacity}
 
-[^llm]: **LLM integration:** Potential support for case summaries, natural-language reason codes, and conversational investigation, subject to evaluation of feedback quality, auditability, and governance.
+Three analysts with six hours for reviews, at ten minutes per case, can close 108 cases a day. In a normal day of our company, 64 payments fall in the gray zone. The team is busy 59% of the time, and it looks like you have too many people.
 
-## Conclusion
+The problem is that the cases don't arrive in order, one every six minutes. They arrive in groups, and the one that finds the three analysts busy has to wait. When the team is busy 59% of the time[^load], a case waits 3 minutes on average. At 90% it waits 27 minutes, and at 95%, one hour (@fig-queue). The difference between those last two is five or six cases a day. The people who study call centers have known this curve for a long time: in a busy team, a small increase of work can overwhelm the queue [@Gans2003, p. 98].
 
-ML-enabled HIL triage assigns explicit responsibilities to rules, models, policy, analysts, and platform services. Rules apply known controls, models estimate risk, policy selects actions, and analysts investigate cases and record structured outcomes. Feedback supports updates to data, rules, models, and routing logic.
+[^load]: **Load.** The work that arrives, divided by the work that the team can do. We calculate the waits with the formula of Erlang C, from the study of telephone lines. It assumes that cases arrive at random moments, so take the minutes as an approximation.
 
-The pattern requires evaluation of data quality, decision quality, review operations, runtime health, and policy behavior. Its usefulness depends on whether the organization can maintain those components and coordinate changes over time. We offer it as a documented architecture for teams designing fraud systems with automated decisions and expert review.
+![How long a case waits, for a team of three with reviews of ten minutes. The curve is the formula of Erlang C.](figures/queue.svg){#fig-queue}
 
-## Contact {.unnumbered}
+So decide how long a case can wait, and read in the curve how many you can accept. With the team busy 80% of the time the wait is 11 minutes, and the quiet hours are useful for the sample of the next section.
 
-I'd be glad to hear your questions, disagreements, or experiences with fraud review systems.
+Then the big sale arrives, with three times more payments. Now 191 cases fall in the gray zone, and there are 108 places. The usual answer is to take the highest scores first, and it wastes the places. We would block a payment of 95% without help. The analyst would only confirm it, and sometimes she would approve it by mistake. The valuable cases are the ones where she can change the decision, and they are near the 16.7% of the previous section (@fig-full-queue).
+
+![What we save when an analyst reviews a case, for each probability of fraud. When there aren't enough places, take the cases from the top of the curve.](figures/full-queue.svg){#fig-full-queue}
+
+The value of a review is what the best automatic action would cost, minus what the review costs. Sort the cases by that value, take the first 108, and let the policy close the rest alone. In our company that day costs $5,712. If the analysts take the highest scores first it costs $6,199, and in the order of arrival, $6,248.
+
+You don't even need to sort. The same formula gives a narrower gray zone if you raise the price of the review. On the day of the sale, a price of $10.32 fills the 108 places exactly, with thresholds of 6.8% and 48%. That price is useful for something else: one more place that day would save $5.32, after you pay for it. When you ask for another analyst, bring that number to the meeting.
+
+There are two more ways to help. If five payments come from the same phone, one review can close the five. In a security team, grouping similar alerts and giving them to the person with the right skills raised the number of investigated alerts by 28% [@Ghadermazi2024, p. 19:17]. And every case needs an expiry time[^expiry]. When it passes, the policy takes the cheapest automatic action, and the record says that nobody looked.
+
+[^expiry]: **Expiry time.** The moment when a case can't wait more, because the hotel wants an answer or because the money is leaving. In many companies it's part of a service-level agreement, or SLA.
+
+## Checking what nobody looked at {#sec-sampling}
+
+The analysts only see the gray zone, so they only find errors there. In a normal day our policy closes 19,936 payments without them. Among the ones that it approves there are 6 frauds, and they will come back as complaints in some weeks. Among the 7 that it blocks there is 1 good customer, and she won't come back.
+
+A random sample is the way to look at both groups. The question is how large, and for the approvals the answer isn't nice. If you review $n$ payments at random and find no fraud, the real share can still be as high as $3/n$ [@Eypasch1995]. After 100 clean reviews it can be 3%. To say that it's under 0.5% you need 598 reviews, almost 100 hours of work. In our company the real share is 0.03%, so the sample would find nothing for months.
+
+There's a better place to look. The 135 payments that are just under the threshold, between 1% and 3.8%, contain 42% of the frauds that we approve. Take the sample from there, and wait for the complaints to learn about the rest.
+
+The blocks are the opposite case. There are only seven a day, and one or two are good customers, so our team can review all of them in 72 minutes. A larger company can take 100 at random: if 80 were frauds, the real share is between 72% and 88%. Give the blocks more weight than the approvals, because no complaint will ever tell you about them (@fig-labels).
+
+![Where the truth comes from, and how long it takes. Only the sample tells us about the payments that we blocked.](figures/labels.svg){#fig-labels}
+
+You will hear a good argument against the sample. Dal Pozzolo et al. say that investigators would ignore the cases that we send only to teach the model [-@DalPozzolo2018, p. 3790]. In another study with the same data, using 5 of the 100 daily reviews to explore didn't improve the detection [@Carcillo2018, sec. 6]. We agree with both. Our sample has a different purpose, because it measures the decisions that nobody sees. Tell the team why it exists, keep it small, and mix it with the rest of the queue so that nobody knows which cases are the sample.
+
+## What it improves, and what it costs {#what-the-pattern-improves-and-what-it-costs}
+
+Let's compare the alternatives with the same day of 20,000 payments and 20 frauds (@fig-comparison). If we approve everything, the frauds cost $4,000. Our rules catch 8 frauds and block 20 good customers, and the day costs $3,199. The model alone, with one threshold, costs $2,397. The pattern costs $1,842, and that includes the time of the analysts. As for doing it all by hand, 20,000 reviews need 556 analysts.
+
+![What the same day costs with each alternative. The quality of the rules, the model and the analysts is invented, and the script is in the repository.](figures/comparison.svg){#fig-comparison}
+
+The pattern saves $555 a day against the model alone. If you pay the whole shift of the three analysts, instead of the minutes of the reviews, the saving falls to $333. And if our analysts were like the ones of the experiment, it would be three dollars. The model and the queue would be the same, and the pattern wouldn't be worth the trouble. All its value comes from people who are good at the cases of the gray zone, with the tools and the time to be good at them.
+
+The bill has other lines. The policy is one more part to test and to keep in version control. Somebody has to watch the queue, because it can fail without any error in the logs. The vacations of the analysts are now a problem of capacity of the system. And there are situations where something simpler wins.
+
+::: {.callout-important}
+## When you don't need this pattern
+
+- You have twenty cases a week. Let the analysts see all of them, with two or three rules.
+- A review costs more than it saves. With an analyst who is never wrong, that happens when $R$ is over $L F / (L + F)$, which is $33 in our company.
+- You can undo the action for free. Automate it, and fix the errors when somebody complains.
+- You don't have labels yet. Start with rules and people, and save good records. They will train your first model.
+- Nobody can wait for a person, and nothing can be undone later. Spend the effort on limits and rules.
+:::
+
+# The people {#part-people .part}
+
+::: {.standfirst}
+What an analyst needs on her desk, what the score does to her judgment, what her answer changes, and what the law asks from the person who decides.
+:::
+
+## Analysts are a runtime component {#analysts-are-a-runtime-component}
+
+[]{#analysts-are-a-runtime-component-not-a-fallback-afterthought}In many diagrams the analyst is a small figure at the end of a dotted line. In this pattern she is part of the system while it runs. Her work has inputs, outputs, a capacity and a share of errors. We needed the last two to calculate the thresholds, so a diagram without her gives the wrong numbers.
+
+The help goes in both directions (@fig-bidirectional). The model puts the cases in order, so she doesn't spend the morning looking for the ones that matter. She gives the model what it can't get from the data, which is the reason behind a strange payment.
+
+![What each side gives to the other.](figures/bidirectional.svg){#fig-bidirectional}
+
+It isn't obvious that she should see the score. Two experiments with professional analysts and real payments tried it, and they disagree in the most important point. In the first one, the people who saw the score were faster (45 seconds against 60) and less accurate: they were right in 51% of the cases, against 62% with only the data [@Jesus2021, table 1]. The second one had more cases and a design closer to the real work. There, the score saved almost 30 seconds per case, the accuracy went up 6 points, and the money lost in errors didn't change [@Amarasinghe2024, p. 10 of the extended version]. Both agree that the explanations of the model didn't help more than the data alone.
+
+So we can't promise you that the score helps her. We can tell you how to find out. Hide it in a part of the cases, let her write an answer, and show it later. The field `saw_score_first` of the record is there for this. After some weeks you will have your own experiment, with your people and your payments. It will also tell you how strong the automation bias[^bias] is in your team.
+
+[^bias]: **Automation bias.** The habit of accepting what the machine says without looking for reasons against it. It grows when people have little time, and training doesn't remove it [@Green2022, p. 7-8].
+
+## The desk of the analyst {#sec-workbench}
+
+Let's go back to the first analyst of this article, the one with the spreadsheet. She spent an hour per case because the evidence was in three places. A hospital has a similar story. Its doctors received a good tool to calculate a risk, and they hardly used it, because they were used to doing the calculation on the phone while they walked, and the tool only opened in a computer [@Salwei2022]. The evidence has to be in the place where the person decides.
+
+@fig-analyst-workbench is a proposal of that screen. The list on the left has the order of the previous section, by the value of the review, with the time that is left for each case. The evidence comes first: what she bought before, the phone, and the other payments of the same card, which is something that Stripe puts next to the case too [@StripeReviews]. The score is closed until she writes her answer.
+
+![A proposal of screen for the review. All its cases are invented.](figures/analyst-workbench.svg){#fig-analyst-workbench}
+
+The form has the fields of the record, and most of them are buttons. If it takes longer than the decision, she'll stop filling it in, so test it with a clock. Two buttons are easy to forget. One says "inconclusive", and the other asks a colleague for help. When two analysts give different answers to the same case, you have found a rule that nobody has written yet.
+
+Watch the alerts too. A team with too many of them starts to ignore them, and it has a name[^fatigue]. In a survey of security teams that Jalalvand et al. cite, people turned off the alerts or passed them to somebody else [-@Jalalvand2024, p. 42:2]. The size of the gray zone is the first defense, and we already know how to calculate it.
+
+[^fatigue]: **Alert fatigue.** What happens when most of the alerts are false and there are more of them than anybody can read. People stop looking, and the true alert passes with the rest.
+
+## What her answer changes {#sec-feedback}
+
+One answer can repair several parts of the system, and each repair has its own path (@fig-feedback-architecture).
+
+![Where the answer of an analyst goes. The sample of automatic cases enters by the same queue.](figures/feedback-architecture.svg){#fig-feedback-architecture}
+
+The most common one is a label for the model. Kadam measured how much it helps: experts annotated 3,457 transactions of 1.25 million, and the frauds that the models found (their recall[^recall]) grew 6.81% on average in the data of a payment company, and 4.31% in a public data set of reviews [-@Kadam2024, p. 1200-1201]. It's a real improvement and a small one: in the first case, the recall went from 0.614 to 0.655.
+
+[^recall]: **Recall and precision.** Recall is the share of all the frauds that we find. Precision is the share of our alerts that are frauds. When you move a threshold, one normally goes up and the other goes down.
+
+Keep those labels apart from the complaints of the customers. The answers of the analysts are few and recent, and they come from the cases that our own policy chose. The complaints are many, and they are late. Dal Pozzolo et al. trained one model with each group and joined their scores, and it found more frauds in the first alerts of the day than one model with everything mixed [-@DalPozzolo2018, p. 3790, 3793-3794].
+
+Other answers don't go to the model. If she sees the same trick three times, she can write a rule today, and the model will learn it next month. In a study with three analysts of a bank, a tool that proposed the first draft helped them to write a rule in around 6 minutes, against 8 with their own tools [@Ding2023, sec. 6]. If she finds that the age of the accounts is wrong for a whole country, that's a repair in the data. And if she changes the decision in half of the cases of a zone, the policy needs other thresholds. @fig-operative-learning has the complete cycle: act, find out what happened, and change the part that failed.
+
+![The cycle of learning. An error can come from the data, the rules, the model or the policy, and we repair the part that caused it.](figures/operative-learning.svg){#fig-operative-learning}
+
+## Language models on her desk {#sec-llms}
+
+A language model[^llm] can read the chat of a customer and the notes of her last five cases in some seconds, and it's tempting to ask it for the verdict. We looked for an experiment that measures what it does to the decisions of fraud analysts, and we didn't find one. The closest evidence comes from a security team, where 45 analysts asked 3,090 questions in ten months. They used it to understand commands (31%) and to write (22%). Only 4% of the questions asked if something was malicious, so they kept the decision for themselves [@Singh2026, sec. 4-5].
+
+[^llm]: **Large language model (LLM).** A model that learned to continue a text, and that can summarize, translate or answer questions with it. It writes with the same confidence when it's right and when it's wrong.
+
+Monzo gives it a similar place. It reads the answers and the documents of the customer and turns them into signals, and another model calculates the probability, because LLMs are bad at that [@MonzoLLM2026]. We'd do the same. The LLM can prepare the evidence and write the first draft of the note, and the analyst decides and signs. Save its text in the record, with its version, like any other input. And compare some of its summaries with the original every week, because a summary that forgets one line can change a decision.
+
+## What the law asks {#sec-law}
+
+We aren't lawyers, so read this section and then ask one.
+
+Chile has a new law of data protection, the Ley 21.719, and it starts on October 15, 2027. Its article 8 bis gives people the right not to be subject to decisions based on the automated processing of their data, when those decisions have legal effects or affect them significantly. A contract can be an exception. But in every case, also in the exceptions, the company has to guarantee an explanation, the intervention of a person, a way to give one's point of view, and a review of the decision [@Ley21719]. A blocked payment can be one of those decisions.
+
+In the European Union, article 22 of the GDPR is similar, with one word of difference. It talks about decisions based "solely" on automated processing [@GDPR2016]. That word invites a trick, which is to put a person at the end to press a button. The guidelines of the European authorities already answered it. The intervention has to be "meaningful, rather than just a token gesture", and the person needs "the authority and competence to change the decision" [@WP251, p. 21]. In 2023, the Court of Justice added that the score itself can be the decision, if the company that receives it "draws strongly" on it [@Schufa2023]. The regulation of 2024 about high-risk systems, on the other hand, leaves the detection of financial fraud out of its point about credit scores [@AIAct2024, annex III].
+
+For our pattern, this means some concrete things. The reasons of a decision go in the record, in words that a customer can understand. The queue has a door for the people who complain, and an analyst who didn't take the first decision opens those cases. She can undo a block without asking for permission.
+
+A person in the loop proves nothing by herself. Green studied 41 policies that ask for human oversight of algorithms, and found that people often can't do what the policy expects, and that the policy gives a false sense of security [-@Green2022, p. 7-9]. So count how many times she changes the answer of the system, and how many of those times she was right.
+
+# After the launch {#part-after .part}
+
+::: {.standfirst}
+Five numbers to look at every day, three speeds to change things, the common ways to break the pattern, and a plan to start next Monday.
+:::
+
+## What to measure {#evaluation-must-fit-the-socio-technical-system}
+
+On Friday the team celebrates a model with a better AUC[^auc]. On Monday the queue is full, because the new model gives higher scores to everybody and nobody moved the thresholds. The model improved and the system got worse. Fazelpour explains another version of the same problem: the analysts had learned when to trust the old model, and the new one fails in other places [-@Fazelpour2025, sec. 3.3]. So we measure the whole decision, and we compare it with what the company had before.
+
+[^auc]: **AUC.** A number that says how well a model puts the frauds over the good payments, from 0.5 (at random) to 1 (perfect). It says nothing about the thresholds or about the queue. The model of our example has 0.99.
+
+If you only have space for five numbers on the wall, we'd put the ones of @tbl-metrics. @fig-metrics-framework has the complete list, by area.
+
+| Number | How to get it | When to worry |
+|:----------------------|:-----------------------------|:-----------------------------|
+| Cost of the day | Frauds that passed, good customers that we blocked, and reviews, each one with its cost | It gets near the cost of the model alone |
+| Approved, reviewed and blocked | Count the decisions of each kind | One changes, and nobody changed the policy |
+| Frauds in the queue | The share of frauds among the reviewed cases | It falls. In our company, 1 of every 8 is a fraud |
+| The oldest case | How long it has waited at the end of the day | It passes its expiry time |
+| Changed answers | How often the analyst decides something different from what the policy would do alone | It's near zero, or the sample says that her changes are wrong |
+
+: Five numbers to look at every day. {#tbl-metrics tbl-colwidths="[22,41,37]"}
+
+![What to measure in each part of the system, and the balances that the policy decides.](figures/metrics-framework.svg){#fig-metrics-framework}
+
+## Three speeds of change {#mlops-and-platform-engineering-are-part-of-the-argument}
+
+When something fails, there are three things that we can change, and each one has its own speed (@fig-mlops-lifecycle). The policy is the fastest. A new threshold is a line of code and a review from a colleague, so it's ready in an afternoon. The data takes longer, because somebody has to find where the column broke. The model is the slowest one: it needs labels, and we saw that they arrive weeks later. On a bad day, start with the policy. It gives you time to repair the other two. The work of doing all this without fear has a name, MLOps[^mlops].
+
+[^mlops]: **MLOps.** The practices that keep a model working after the launch: to train it again, test it, release it and watch it, with programs that do each step in the same way every time.
+
+![Three cycles with different speeds around the same records.](figures/mlops-lifecycle.svg){#fig-mlops-lifecycle}
+
+Keep the old versions. In June, a customer asks why we blocked her in March. To answer, we need the model of March, its thresholds, and the data that it read that day. Lewis et al. propose to give one version to all of them together [-@Lewis2021Challenges, p. 637], and Lin and Ryaboy recommend logs that nobody can edit [-@Lin2013, p. 11].
+
+A change of threshold deserves one page of text. In software architecture it's called a decision record[^adr], and it says what we decided, why, and who agreed. A team of Chilean universities used them to review a system with ML, and people of different areas ended up discussing the same decision with the same paper on the table [@Cruz2023, p. 6-7]. You can also write the promises of the pattern as tests, which Richards and Ford call fitness functions [-@Richards2025, p. 87]. "The gray zone never sends more cases than places" is one. "Every block has a reason" is another. Run them every day, and they will tell you when the system stops being the one that you designed.
+
+[^adr]: **Architecture decision record (ADR).** A short document for one decision: the context, what we chose, and the consequences that we accept. It lives next to the code.
+
+Before a new model decides anything, let it run next to the old one with the same payments [@Washizaki2020, p. 4]. Its answers go to the record and nobody acts on them. In some days you will know how many cases it would have sent to the queue, before the analysts find out in person.
+
+## Ways to break it {#anti-patterns-worth-naming}
+
+The pattern has many parts, so it has many ways to fail. @tbl-breaks has the ones that we'd look for first in a system that already exists.
+
+| What you see | What happens | How to repair it |
+|:------------------------|:--------------------------|:--------------------------|
+| `if score > 0.8: block()` inside the service of the model | Nobody can change a cost without the team of the model | Move the decision to a policy, with its own version |
+| The review ends in a free text | The system can't learn from "looks weird" | Add an outcome and reason codes, and keep the text as a complement |
+| The queue grows every Monday and nobody is surprised | Cases expire without a decision | Calculate the places of the day, and raise the price of the review when they run out |
+| The analysts accept 99% of what the system says | They stopped looking, or the gray zone is in the wrong place | Hide the score in a part of the cases and measure their answers |
+| Half of the code moves data between two tools | Every change is expensive, and nobody knows who uses each table. Sculley et al. call it glue code and pipeline jungles [-@Sculley2015, p. 5] | Put the data contract in the middle, and delete what nobody reads |
+
+: Common failures of the pattern. {#tbl-breaks tbl-colwidths="[32,34,34]"}
+
+## Why write it down {#why-this-matters-for-a-new-but-important-field}
+
+People in this field have a rule of three: a pattern is something that you found in three systems, instead of something that you imagined [@Heiland2023, p. 193]. The catalogs of patterns for systems with ML are still thin. In the one of Heiland et al., 51 of the 70 patterns have only one or two mentions [-@Heiland2023]. This is why we spent so many pages on who uses ours and where it comes from.
+
+There's also a reason of geography. A review of 104 articles about financial fraud found few publications from Latin America [@HernandezAros2024, p. 1]. We work here, and our customers, banks and laws have their own details. A case of a customer in Lima, an experiment with analysts in Santiago or the first complaint under the article 8 bis would teach something that the papers don't have yet.
+
+## A plan for next week {#sec-blueprint}
+
+You don't need to build everything to start. This plan uses data that you already have, and at the end of the week you will know if the pattern is for you.
+
+- [ ] On Monday, sit with somebody from finance and write down $L$, $F$ and $R$ in @tbl-yours. The number for $F$ will take the whole morning.
+- [ ] On Tuesday, watch an analyst work on ten cases, with a clock. Write how long each one takes and which screens she opens. Multiply to get the places of a day.
+- [ ] On Wednesday, calculate the gray zone. Then take the payments of last month and count how many fall in it. If there are more cases than places, raise the price of the review until they fit.
+- [ ] On Thursday, open the record of an old review and look for the outcome, the reason and the version of the model. Add the fields that are missing.
+- [ ] On Friday, turn off the model in the test environment. Write what the system did, and what you would like it to do.
+
+| | Our company | Yours |
+|:---------------------------------------|:------------:|:------------:|
+| Payments in a day | 20,000 | |
+| Frauds in a day | 20 | |
+| $L$, the cost of approving a fraud | $200 | |
+| $F$, the cost of blocking a good customer | $40 | |
+| $R$, the cost of a review | $5 | |
+| $m$, frauds that the analysts approve | 10% | |
+| $f$, good customers that the analysts block | 5% | |
+| Places in the queue in a day | 108 | |
+| The gray zone starts at | 3.8% | |
+| The gray zone ends at | 57% | |
+
+: A page for your numbers. {#tbl-yours tbl-colwidths="[56,22,22]"}
+
+## Open questions {#open-questions}
+
+We don't know which analyst should get each case. The research about learning to defer[^defer] trains a second model for that, and with teams of nine simulated analysts it reduced the cost of the errors by 8.4% [@Alves2024]. The same group says that simulated people can't replace the data of a real team [@Alves2025], and we didn't find the experiment with one.
+
+[^defer]: **Learning to defer.** A method where the system learns two things, the answer and who should give it. It compares the probability of error of the model with the one of each analyst, and respects how many cases each person can take.
+
+It isn't clear how to measure an analyst in a zone where nobody knows the truth. The complaints help for the payments that she approved. For the ones that she blocked, the best that we have is a second analyst who doesn't know the answer of the first one, and when they disagree we still don't know who is right.
+
+An attacker can also study the queue. In network security, some of them choose attacks that produce alerts of low priority, because those wait the longest [@Ghadermazi2024, p. 19:4]. In fraud, the same person could send hundreds of cheap payments that fall in the gray zone, and the analysts would be busy when the expensive one arrives. A limit of cases per card or per phone is a start, and we haven't found anybody who measured it.
+
+And there's the question of the sample of blocks. To learn if a block was right, sometimes you have to let the payment pass. It's cheap for a coffee, and we wouldn't do it with the savings of a grandmother. Each company has to write where that line is.
+
+## Monday again {#conclusion}
+
+It's Monday, and twenty cases arrived during the night. Fifteen of them already have an answer, and the record says why. The other five are in the queue, the most valuable first, and the evidence is on the screen. The first one is a payment from a hotel in Lima. The analyst makes a call, and the customer answers from the lobby. She approves the payment at 8:12.
+
+After lunch she opens the sample. One of the blocks of Friday was a good customer, a man who bought nine identical lamps because he was opening a restaurant. She calls him to say sorry, unblocks his card, and marks the reason. Next month the model will know something about restaurants.
+
+There's a new case on her screen, and nobody has seen anything like it. The model says 1%. She smiles and opens it.
+
+## Contact {#contact .unnumbered}
+
+I'd be glad to hear from you, above all if you run a review queue and something here doesn't match what you see.
 
 - LinkedIn: [José Pablo Barrantes](https://www.linkedin.com/in/jose-barrantes/)
 - BlueSky: [doggofan77.bsky.social](https://bsky.app/profile/doggofan77.bsky.social)
 
-## References {.unnumbered}
+## References {#references .unnumbered}
 
 ::: {#refs}
 :::
