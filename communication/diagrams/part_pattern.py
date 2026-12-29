@@ -649,10 +649,12 @@ def plan(c, x, y, width):
 
 
 def small_logo(name, draw, description):
-    figure(f"logo-{name}", 40, 40, description, description)(draw)
+    # The six have the same width, so the names of the companies start in the same place of the table
+    figure(f"logo-{name}", 88, 40, description, description)(draw)
 
 
-for company in ("stripe", "monzo", "grab", "uber"):
-    small_logo(company, lambda c, company=company: c.logo(company, 20, 20, 36), f"Logo of {company.capitalize()}")
-small_logo("card", lambda c: c.icon("credit-card", 20, 20, 38, line=1.7), "A payment card")
-small_logo("bank", lambda c: c.icon("building-bank", 20, 20, 38, line=1.7), "A bank")
+# The logos of Grab and Uber are their names. They need more width to have letters of the same size
+for company, x, size in (("stripe", 18, 34), ("monzo", 18, 36), ("grab", 42, 84), ("uber", 42, 84)):
+    small_logo(company, lambda c, logo=(company, x, 20, size): c.logo(*logo), f"Logo of {company.capitalize()}")
+small_logo("card", lambda c: c.icon("credit-card", 18, 20, 38, line=1.7), "A payment card")
+small_logo("bank", lambda c: c.icon("building-bank", 18, 20, 38, line=1.7), "A bank")

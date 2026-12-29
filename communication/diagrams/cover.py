@@ -242,6 +242,13 @@ spot("spot-customer", "customer", 212, "A customer", "A customer buys something 
 spot("spot-grandmother", "grandmother", 214, "A grandmother", "A grandmother looks at her phone.")
 
 
+# The three analysts, for the drawing of the page that moves (interactive/cases.js)
+for number_of_person, name in enumerate(("analyst", "analyst_blonde", "analyst_vest"), 1):
+    figure(f"person-{number_of_person}", 100, 100, "An analyst", "An analyst works with her laptop.", modes=())(
+        lambda c, name=name: c.picture(name, 50, 50, 100)
+    )
+
+
 @figure("nerdearla", 361, 460, "Nerdearla", "Logo of Nerdearla", modes=())
 def nerdearla(c):
     c.picture("nerdearla", 180.5, 230, 460)

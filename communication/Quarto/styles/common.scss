@@ -1,0 +1,519 @@
+/*-- scss:defaults --*/
+$cover: #121317; // The background of the cover, the openings and the code, in both modes
+$web-font-path: false; // The letters are in fonts/, so the page doesn't ask another server for them
+$font-family-sans-serif: "Literata", Georgia, serif;
+$font-family-monospace: "JetBrains Mono", ui-monospace, monospace;
+$headings-font-family: "Fraunces", Georgia, serif;
+$headings-font-weight: 600;
+$body-bg: $page;
+$body-color: $ink;
+$link-color: $model-text;
+$link-decoration: none;
+$border-color: $edge;
+$table-border-color: $edge;
+$code-color: $ink;
+$code-bg: $card;
+$code-block-bg: $cover;
+$code-block-border-left: false;
+$code-copy-selector: "div.sourceCode";
+$toc-color: $ink;
+$h1-font-size: 3.1rem;
+$h2-font-size: 1.95rem;
+$h3-font-size: 1.4rem;
+$letters: "Work Sans", system-ui, sans-serif;
+$amber: #FFB224;
+$on-night: #F7F3EA;
+$on-night-soft: #B9B7B0;
+$fills: ("approve": #7BE39E, "ask": $amber, "block": #FF5A60); // In colors.py, the fills are the same in both modes
+
+/*-- scss:rules --*/
+
+/* The scripts of interactive/ paint with these colors */
+:root {
+  --ink: #{$ink}; --soft: #{$soft}; --page: #{$page}; --card: #{$card}; --node: #{$node}; --edge: #{$edge}; --grid: #{$grid};
+  --model-line: #{$model-line}; --analysts-line: #{$analysts-line}; --approve-line: #{$approve-line}; --block-line: #{$block-line};
+}
+
+/* ------------------------------------------------------------------------------------------------------
+   The page has the contents at the left, the text in the center, and the notes at the right. Without
+   space for the three, the contents go over the text first, and then each note goes under its paragraph
+   ------------------------------------------------------------------------------------------------------ */
+
+html { font-size: 112.5%; scroll-padding-top: 1.5rem; }
+body { line-height: 1.66; -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
+p { margin-bottom: 1.05em; text-wrap: pretty; }
+a:hover { text-decoration: underline; text-underline-offset: 0.18em; }
+:focus-visible { outline: 3px solid $analysts-line; outline-offset: 3px; border-radius: 4px; }
+
+:root { --gap: 0px; --margin: 0px; --side: clamp(1.1rem, 5vw, 2.5rem); }
+
+body #quarto-content.quarto-container {
+  display: grid; margin: 0; padding: 0; column-gap: 0; grid-template-rows: auto;
+  grid-template-columns: minmax(var(--side), 1fr) minmax(0, 39rem) minmax(var(--side), 1fr);
+}
+body #quarto-content > main.content, body #quarto-content > nav.sidebar { grid-column: 2; grid-row: auto; width: auto; max-width: none; margin: 0; }
+body #quarto-content > main.content { position: relative; padding: 2rem 0 4rem; }
+#quarto-margin-sidebar, #quarto-sidebar-glass { display: none; }
+
+@media (min-width: 1024px) {
+  :root { --gap: 2.4rem; --margin: 13.6rem; }
+  body #quarto-content.quarto-container {
+    grid-template-columns: minmax(var(--side), 1fr) minmax(0, 38rem) calc(var(--gap) + var(--margin)) minmax(var(--side), 1fr);
+  }
+  /* What needs more space than the text */
+  main :is(.wide:not(table), .part > h1, .part > .standfirst) { width: calc(100% + var(--gap) + var(--margin)); }
+}
+@media (min-width: 1300px) {
+  body #quarto-content.quarto-container {
+    grid-template-columns: minmax(var(--side), 1fr) minmax(0, 12.5rem) clamp(2rem, 4vw, 4.5rem) minmax(0, 38rem) calc(var(--gap) + var(--margin)) minmax(var(--side), 1fr);
+  }
+  body #quarto-content > nav.sidebar { grid-row: 1; }
+  body #quarto-content > main.content { grid-column: 4; grid-row: 1; }
+}
+
+/* A line that grows while the reader advances */
+@supports (animation-timeline: scroll()) {
+  @keyframes advance { from { scale: 0 1; } }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto; height: 4px; background: $amber; z-index: 20;
+    transform-origin: left; animation: advance linear; animation-timeline: scroll();
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------------
+   The cover
+   ------------------------------------------------------------------------------------------------------ */
+
+#title-block-header.cover {
+  background: $cover; color: $on-night; margin: 0; padding: clamp(1.2rem, 3vw, 2.4rem) var(--side) 0; overflow: hidden;
+  .inside { max-width: 74rem; margin: 0 auto; display: grid; column-gap: 3rem; }
+  .event { display: flex; align-items: center; gap: 0.8rem; margin: 0 0 2.4rem; font: 600 0.85rem $letters; color: $on-night; }
+  .event img { width: 2.3rem; height: auto; }
+  h1 {
+    margin: 0 0 1.4rem; font-size: clamp(2.2rem, 1.1rem + 4.2vw, 4.3rem); font-weight: 450; line-height: 1.03;
+    letter-spacing: -0.028em; color: $on-night; border: 0;
+    span { white-space: nowrap; }
+  }
+  h1 em { color: $amber; font-weight: 420; }
+  .subtitle { margin: 0 0 1.8rem; max-width: 34ch; font-size: 1.12rem; line-height: 1.5; color: $on-night-soft; }
+  .author { margin: 0; font: 400 0.84rem/1.65 $letters; color: $on-night-soft; }
+  .author strong { font-weight: 650; }
+  a { color: $on-night; }
+  .versions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1.9rem 0 2.6rem; padding: 0; list-style: none; }
+  .versions a {
+    display: block; padding: 0.5rem 1.05rem; border: 1.5px solid #4A4C55; border-radius: 99px; font: 600 0.82rem $letters;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+    &:hover { border-color: $amber; text-decoration: none; }
+  }
+  .versions li:first-child a { background: $amber; border-color: $amber; color: #17181C; }
+  .versions li:first-child a:hover { background: #FFC65C; border-color: #FFC65C; }
+  .art { display: block; width: min(100%, 30rem); height: auto; margin: 0 auto; align-self: end; }
+}
+@media (min-width: 860px) {
+  #title-block-header.cover .inside { grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); min-height: min(86vh, 44rem); }
+  #title-block-header.cover .words { align-self: center; }
+  #title-block-header.cover .art { width: 100%; align-self: center; margin-block: 1rem 2rem; }
+}
+
+/* The button of the dark mode. The moon and the sun are icons of Tabler */
+@mixin icon($drawing) {
+  display: block; width: 1.3rem; height: 1.3rem; content: ""; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='#{$drawing}'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.quarto-color-scheme-toggle-container { position: static; }
+.quarto-color-scheme-toggle.top-right, .quarto-color-scheme-toggle {
+  position: absolute; top: clamp(1.2rem, 3vw, 2.4rem); right: var(--side); z-index: 5; padding: 0.7rem; margin: -0.2rem -0.7rem 0 0; color: $on-night;
+  &:hover { color: $amber; }
+  &:not(.alternate) .bi::before { @include icon("M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"); }
+  &.alternate .bi::before { @include icon("M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"); }
+}
+
+/* ------------------------------------------------------------------------------------------------------
+   The contents. In a large screen they are a tube, and the payment advances with the reader
+   ------------------------------------------------------------------------------------------------------ */
+
+#quarto-sidebar.sidebar {
+  display: block !important; position: static; height: auto; max-height: none; overflow: visible; background: none; border: 0;
+  padding: 2rem 0 0; font-family: $letters; visibility: visible;
+}
+#TOC {
+  margin: 0; padding: 0; font-size: 0.82rem;
+  h2 { margin: 0 0 0.9rem; font: 650 0.82rem $letters; color: $soft; }
+  ul { list-style: none; margin: 0; padding: 0; display: block; }
+  > ul { counter-reset: part; }
+  li { margin: 0; padding: 0; }
+  a.nav-link {
+    display: block; border: 0; padding: 0.36rem 0 0.36rem 2.15rem; position: relative; color: $ink; line-height: 1.35; background: none;
+  }
+  > ul > li > a.nav-link { font-weight: 600; }
+  > ul > li:not(:first-child) { counter-increment: part; }
+  /* The stations */
+  > ul > li > a.nav-link::before {
+    content: ""; position: absolute; left: 0; top: 0.22rem; width: 1.36rem; height: 1.36rem; border-radius: 50%; z-index: 1;
+    background: $cover; color: $amber; font: 600 0.8rem/1.36rem $headings-font-family; text-align: center;
+  }
+  > ul > li:not(:first-child) > a.nav-link::before { content: counter(part); }
+  > ul > li:first-child > a.nav-link::before { background: radial-gradient(circle, $page 0 22%, $cover 24%); scale: 0.62; }
+  ul ul a.nav-link { color: $soft; font-size: 0.78rem; }
+  ul ul a.nav-link::before {
+    content: ""; position: absolute; left: 0.43rem; top: 0.62rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; z-index: 1;
+    background: radial-gradient(circle, $page 0 26%, $soft 30%);
+  }
+  a.nav-link.active { color: $ink; font-weight: 650; }
+  ul ul a.nav-link.active::before { background: radial-gradient(circle, $page 0 24%, $amber 28%); scale: 1.75; }
+}
+@if (lightness($page) < 50%) {
+  #TOC > ul > li:not(:first-child) > a.nav-link::before { background: $amber; color: #17181C; }
+  #TOC > ul > li:first-child > a.nav-link::before { background: radial-gradient(circle, $page 0 22%, $amber 24%); }
+}
+@media (max-width: 1299px) {
+  /* Without space at the side, only the parts. The browser of a phone has its own search for the rest */
+  #TOC ul ul { display: none; }
+  #TOC > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); column-gap: 1.5rem; }
+  #quarto-sidebar nav#TOC { display: block; padding: 1.1rem 1.3rem; background: $card; border-radius: 14px; }
+}
+@media (min-width: 1024px) and (max-width: 1299px) {
+  body #quarto-content > nav.sidebar { width: calc(100% + var(--gap) + var(--margin)); }
+}
+@media (min-width: 1300px) {
+  #quarto-sidebar.sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow: hidden auto; padding: 2.4rem 0 2rem; scrollbar-width: thin; }
+  #TOC > ul { position: relative; }
+  #TOC > ul::before {
+    content: ""; position: absolute; left: 0.27rem; top: 0.4rem; bottom: 0.3rem; width: 0.82rem;
+    border: 2px solid $analysts-line; border-radius: 99px;
+  }
+  #TOC ul ul.collapse:not(.show) { display: none; }
+}
+
+/* ------------------------------------------------------------------------------------------------------
+   The text
+   ------------------------------------------------------------------------------------------------------ */
+
+main h1, main h2, main h3 { letter-spacing: -0.012em; line-height: 1.16; text-wrap: balance; border: 0; opacity: 1; }
+main h2 { margin: 3.2rem 0 0.9rem; padding: 0; }
+main > section#abstract > h2 { margin: 0.6rem 0 1rem; font: 700 0.82rem $letters; color: $analysts-text; letter-spacing: 0; }
+main > section#abstract > p { font-family: $headings-font-family; font-size: clamp(1.16rem, 1rem + 0.55vw, 1.36rem); line-height: 1.5; }
+main .citation a { color: $soft; }
+main .citation a:hover { color: $model-text; }
+main :not(pre) > code { padding: 0.12em 0.36em; border-radius: 0.3em; font-size: 0.82em; background: $card; overflow-wrap: anywhere; }
+main li { margin-bottom: 0.4em; }
+main ul:not(.task-list) > li::marker { color: $analysts-line; }
+math { font-size: 1.04em; }
+math[display="block"] { margin: 1.7rem 0; font-size: 1.18em; overflow-x: auto; overflow-y: hidden; padding: 0.2rem 0; }
+
+/* The first letter of a part */
+.first-letter > p::first-letter {
+  font-family: $headings-font-family; font-weight: 500; font-size: 4.05em; line-height: 0.76; float: left; padding: 0.075em 0.07em 0 0;
+}
+
+/* The opening of a part */
+main > section.part { margin-top: 5.5rem; }
+main > section.part > h1 {
+  margin: 0; padding: 3.4rem 46% 0 3rem; border-radius: 18px 18px 0 0; background: $cover; color: $on-night;
+  font-size: clamp(2.3rem, 1.5rem + 3vw, 3.5rem); font-weight: 500; line-height: 1.04; letter-spacing: -0.022em;
+  > * { position: relative; z-index: 1; }
+}
+main > section.part > .standfirst {
+  position: relative; margin: 0 0 2.6rem; padding: 0.9rem 3rem 3.2rem; border-radius: 0 0 18px 18px; background: $cover; color: $on-night-soft;
+  font-size: 1.06rem; line-height: 1.5;
+  p { max-width: 23rem; margin: 0; }
+  .part-number { position: absolute; right: 0.6rem; bottom: 0; width: min(29rem, 56%); height: auto; max-width: none; }
+}
+main > section.part > .standfirst + section > h2 { margin-top: 0; }
+@if (lightness($page) < 50%) {
+  /* The page is almost as dark as the opening */
+  main > section.part > h1 { border: 1px solid $edge; border-bottom: 0; }
+  main > section.part > .standfirst { border: 1px solid $edge; border-top: 0; }
+}
+
+/* The notes, the drawings and the numbers of the margin */
+.note-mark {
+  margin: -0.3em -0.12em -0.3em -0.08em; padding: 0.3em 0.2em; font: 700 0.66em/1 $letters; vertical-align: 0.62em; color: $analysts-text;
+}
+.note {
+  margin: 0 0 1.4rem; padding: 0.95rem 1.05rem 1.05rem; border-radius: 12px; background: $card; font: 400 0.8rem/1.5 $letters;
+  p { margin: 0; text-wrap: pretty; }
+  p:first-child { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.4rem; font-size: 0.86rem; font-weight: 650; line-height: 1.3; }
+  &:target { outline: 2px solid $amber; }
+}
+.note-number {
+  flex: none; width: 1.36rem; height: 1.36rem; border-radius: 50%; background: $amber; color: #17181C; font: 700 0.76rem/1.36rem $letters; text-align: center;
+}
+.number { display: none; }
+.spot { margin: 0 0 1.4rem; text-align: center; img { width: 9.4rem; height: auto; } p { margin: 0; } }
+
+@media (min-width: 1024px) {
+  .number {
+    display: block; font: 400 0.8rem/1.45 $letters; color: $soft;
+    p { margin: 0; }
+    p::before {
+      content: ""; display: block; width: 3.6rem; height: 0.72rem; margin-bottom: 0.55rem;
+      background: radial-gradient(circle at 0.36rem 50%, $page 0 0.13rem, $amber 0.15rem 0.36rem, transparent 0.37rem),
+        linear-gradient($amber, $amber) 0.36rem 50% / 100% 0.13rem no-repeat;
+    }
+    .large { display: block; margin-bottom: 0.4rem; font: 460 2.5rem/1 $headings-font-family; letter-spacing: -0.02em; color: $ink; }
+  }
+}
+/* margin.js finds the height of each one. Without scripts, they stay under their paragraph */
+@media (min-width: 1024px) and (scripting: enabled) {
+  :is(.note, .number, .spot) { position: absolute; left: calc(100% + var(--gap)); width: var(--margin); margin: 0; }
+}
+
+/* Quotes */
+main figure.pull-quote {
+  position: relative; display: block; margin: 2.6rem 0; padding: 0 0 0 1.9rem;
+  &::before {
+    content: ""; position: absolute; left: 0; top: 0.35rem; bottom: 0.3rem; width: 1rem;
+    background: radial-gradient(circle at 50% 0.5rem, $page 0 0.17rem, $amber 0.19rem 0.5rem, transparent 0.51rem),
+      linear-gradient($amber, $amber) 50% 0.5rem / 0.16rem 100% no-repeat;
+  }
+  blockquote { margin: 0; padding: 0; border: 0; font: italic 430 clamp(1.7rem, 1.2rem + 2vw, 2.35rem)/1.16 $headings-font-family; letter-spacing: -0.012em; color: $ink; }
+  blockquote p { margin: 0; text-wrap: balance; }
+  figcaption { margin: 0.75rem 0 0; }
+}
+
+/* Figures and tables */
+main .quarto-figure { margin: 2.6rem 0; }
+main img { height: auto; }
+main .quarto-figure > figure.figure { margin: 0; display: block; }
+main figure .figure-img:not(.logo), main figure > p > img { width: 100%; display: block; margin: 0; }
+main figure p { margin: 0; }
+.quarto-float > .anchorjs-link { display: none; } /* It would be over the drawing */
+main figcaption, main .quarto-float-caption, main figcaption.quarto-float-caption-top {
+  margin: 0.9rem 0 0; max-width: 44rem; font: 400 0.8rem/1.5 $letters; color: $soft; text-align: left; text-wrap: pretty;
+  .label { font-weight: 650; color: $ink; margin-right: 0.45em; }
+}
+main figure.quarto-float-tbl figcaption.quarto-float-caption-top { margin: 0 0 0.7rem; text-align: left; }
+main img.logo { display: inline-block; width: auto; height: 1.2em; margin: 0 0.35em 0 0; vertical-align: -0.24em; }
+.on-phone { display: none !important; }
+body.quarto-light .dark-content, body.quarto-dark .light-content { display: none !important; }
+
+main table.table {
+  margin: 0; font: 400 0.84rem/1.5 $letters; font-variant-numeric: tabular-nums; border: 0;
+  th, td { padding: 0.62rem 0.9rem 0.62rem 0; border-color: $edge; vertical-align: top; text-wrap: pretty; }
+  thead th { font-weight: 650; border-bottom: 2px solid $ink; vertical-align: bottom; }
+  tbody, thead { border: 0; }
+  > :not(caption) > * > * { background: none; box-shadow: none; color: inherit; }
+  .cell-title { display: none; } /* "column-title" would change the layout, because Quarto uses the names that start with "column-" */
+}
+
+/* Boxes */
+div.callout.callout-titled {
+  margin: 2.4rem 0; padding: 1.5rem 1.7rem 1.4rem; border: 0; border-radius: 16px; background: $card; font: 400 0.9rem/1.55 $letters;
+  > .callout-header { display: block !important; padding: 0; background: none; opacity: 1; font: 600 1.32rem/1.2 $headings-font-family; margin: 0 0 0.7rem; }
+  .callout-icon-container { display: none; }
+  .callout-body-container { padding: 0; }
+  .callout-body > :last-child { margin-bottom: 0; }
+  ul { padding-left: 1.1rem; }
+}
+
+/* The code is over a dark background in both modes, like in the PDF */
+main div.sourceCode, main pre:not(.sourceCode) { margin: 1.8rem 0; border-radius: 14px; background: $cover; color: $on-night; border: 0; }
+@if (lightness($page) < 50%) { main div.sourceCode { background: #0B0C0F; } }
+main div.sourceCode pre.sourceCode { margin: 0; padding: 1.15rem 1.4rem; color: $on-night; font-size: 0.78rem; line-height: 1.7; border: 0; background: none; }
+main div.sourceCode pre.sourceCode code { color: inherit; }
+.code-copy-button { color: $on-night-soft; }
+
+/* The plan of the week */
+ul.task-list {
+  padding: 0; list-style: none;
+  li { margin-bottom: 0.9rem; }
+  label { display: grid; grid-template-columns: auto 1fr; gap: 0.85rem; }
+  input[type="checkbox"] { width: 1.2rem; height: 1.2rem; margin: 0.26em 0 0; accent-color: $analysts-line; }
+}
+
+/* ------------------------------------------------------------------------------------------------------
+   The parts that react. Their scripts are in ../interactive
+   ------------------------------------------------------------------------------------------------------ */
+
+/* The twenty cases of the introduction */
+.stage { display: none; }
+@media (min-width: 1024px) {
+  .story { position: relative; }
+  .stage { display: block; position: absolute; top: 0; bottom: 0; left: calc(100% + var(--gap)); width: var(--margin); }
+  .stage > div { position: sticky; top: calc(50vh - 11rem); padding-top: 0.4rem; }
+  .stage p { margin: 0; min-height: 3.6em; font: 400 0.8rem/1.45 $letters; color: $soft; text-wrap: balance; }
+  .stage p.title { margin: 0 0 0.3rem; min-height: 0; font: 600 1.3rem/1.2 $headings-font-family; color: $ink; }
+  .stage svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .tray, .day { fill: none; stroke: $ink; stroke-width: 3; transition: stroke 0.5s; }
+  .day { stroke: $analysts-line; }
+  .stage:is([data-scene="2"], [data-scene="3"]) .tray { stroke: $model-line; }
+  .empty { fill: $edge; }
+  .case {
+    transition: transform 0.8s cubic-bezier(0.5, 0, 0.2, 1);
+    .back { fill: $ink; stroke: transparent; stroke-width: 1.8; transition: fill 0.5s, stroke 0.5s; }
+    .hole { fill: $page; transition: opacity 0.3s; }
+    .icon { fill: none; stroke: #17181C; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    text { font: 700 13px $letters; text-anchor: middle; fill: $analysts-text; }
+    .icon, text { opacity: 0; transition: opacity 0.3s; }
+    &.hour .back { fill: $amber; }
+    &.approve .back { fill: #{map-get($fills, "approve")}; }
+    &.block .back { fill: #{map-get($fills, "block")}; }
+    &.doubt .back { fill: $node; stroke: $analysts-line; }
+    &:is(.approve, .block, .doubt) .hole { opacity: 0; }
+    &.approve .icon:nth-of-type(1), &.block .icon:nth-of-type(2), &.doubt text { opacity: 1; }
+  }
+}
+
+/* The costs and the thresholds */
+.replaced { display: none; }
+#fig-thresholds > figure { container-type: inline-size; > div { text-align: left; } }
+@mixin track { height: 4px; border-radius: 2px; background: linear-gradient(to right, $analysts-line calc(100% * var(--part)), $edge 0); }
+@mixin thumb { box-sizing: border-box; width: 20px; height: 20px; border: 0; border-radius: 50%; background: radial-gradient(circle, $page 0 3px, $ink 3.8px); }
+/* This one is over the colors of the three actions */
+@mixin payment { width: 28px; height: 28px; background: radial-gradient(circle, $page 0 4.2px, $ink 5px); box-shadow: 0 0 0 3px $page; }
+.thresholds {
+  font: 400 0.82rem/1.45 $letters; color: $ink;
+  p { margin: 0; }
+  .axis { font-weight: 650; }
+  .chart { position: relative; }
+  svg { display: block; overflow: visible; }
+  .chart > svg { touch-action: pan-y; cursor: pointer; font: 500 13px $letters; }
+  .grid { line { stroke: $grid; stroke-width: 1.4; } text { fill: $soft; } }
+  .area { fill: $analysts-soft; }
+  .line { fill: none; stroke-width: 2.5; stroke-linecap: round; &.best { stroke-width: 7; } }
+  @each $action, $color in ("approve": $approve-line, "ask": $analysts-line, "block": $block-line) { .line.#{$action} { stroke: $color; } }
+  @each $action, $color in $fills { :is(rect, .disc).#{$action} { fill: $color; } }
+  .disc { stroke: none; .icon { fill: none; stroke: #17181C; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } }
+  .chart g > .disc circle { stroke: $page; stroke-width: 3; }
+  .up { display: none; fill: none; stroke: $ink; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .over .up { display: block; }
+  .saves { font-weight: 650; fill: $ink; text-anchor: middle; }
+  .edge { stroke: $ink; stroke-width: 1.6; stroke-dasharray: 2 5; stroke-linecap: round; }
+  .dot { fill: $page; stroke: $ink; stroke-width: 2.4; }
+  .payment { stroke: $ink; stroke-width: 2; }
+  .edge-text { font-size: 15px; font-weight: 700; fill: $ink; }
+  .zone-name { font-size: 14px; font-weight: 600; fill: $ink; }
+  .under { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.15rem; color: $soft; font-size: 0.76rem; }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 1.7rem; margin: 0; background: none; cursor: pointer;
+    &::-webkit-slider-runnable-track { @include track; }
+    &::-moz-range-track { @include track; }
+    &::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; margin-top: -8px; @include thumb; }
+    &::-moz-range-thumb { @include thumb; }
+    &:focus-visible { outline: none; }
+  }
+  .chart input[type="range"] {
+    position: absolute; cursor: grab;
+    &:active { cursor: grabbing; }
+    &::-webkit-slider-runnable-track { height: 28px; background: none; }
+    &::-moz-range-track { height: 28px; background: none; }
+    &::-webkit-slider-thumb { margin-top: 0; @include payment; }
+    &::-moz-range-thumb { @include payment; }
+  }
+  /* The other elements of the page have a line around them, and here it would cross the words over the slider */
+  input[type="range"]:focus-visible {
+    &::-webkit-slider-thumb { box-shadow: 0 0 0 3px $page, 0 0 0 6px $analysts-line; }
+    &::-moz-range-thumb { box-shadow: 0 0 0 3px $page, 0 0 0 6px $analysts-line; }
+  }
+
+  dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 0.55rem; margin: 1.1rem 0 0; }
+  dl > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; padding: 0.65rem 0.75rem 0.6rem; border: 2px solid transparent; border-radius: 12px; background: $card; transition: background-color 0.2s, border-color 0.2s; }
+  dt { display: flex; align-items: center; gap: 0.25rem 0.5rem; font-weight: 600; line-height: 1.25; svg { flex: none; width: 1.35rem; height: 1.35rem; } }
+  dd { margin: 0.3rem 0 0; font: 500 1.45rem/1.2 $headings-font-family; font-variant-numeric: lining-nums tabular-nums; }
+  .cheapest dd::after { content: "the cheapest"; margin-left: 0.5rem; font: 500 0.74rem $letters; color: $soft; }
+  .approve.cheapest { background: $approve-soft; border-color: $approve-line; }
+  .ask.cheapest { background: $analysts-soft; border-color: $analysts-line; }
+  .block.cheapest { background: $block-soft; border-color: $block-line; }
+  .sentence { margin-top: 0.9rem; min-height: 4.4em; text-wrap: pretty; }
+
+  .examples { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+  button {
+    padding: 0.32rem 0.75rem; border: 1.5px solid $edge; border-radius: 99px; background: none; color: $ink; font: 500 0.76rem/1.35 $letters;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+    &:hover { border-color: $ink; }
+    &[aria-pressed="true"] { background: $ink; border-color: $ink; color: $page; }
+  }
+  .cost { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 1rem; margin-bottom: 0.35rem; input { grid-column: 1 / -1; } }
+  .cost i { font-family: $font-family-sans-serif; font-size: 1.06em; }
+  output { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .invented { margin-top: 0.4rem; color: $soft; font-size: 0.72rem; }
+}
+@container (min-width: 780px) {
+  .thresholds { display: grid; grid-template-columns: minmax(0, 1fr) 15.4rem; grid-template-rows: auto 1fr; column-gap: 2.4rem; }
+  .thresholds .controls { grid-column: 2; grid-row: 1 / span 2; }
+}
+@container (max-width: 779px) {
+  /* The chart stays in the screen while the reader moves the costs under it */
+  .thresholds .view { position: sticky; top: 0; z-index: 3; padding: 0.7rem 0 0.6rem; background: $page; }
+  .thresholds .controls { margin-top: 1.1rem; }
+}
+@container (max-width: 459px) {
+  .thresholds dt { flex-direction: column; align-items: flex-start; }
+  .thresholds .cheapest dd::after { display: block; margin: 0; }
+}
+@media print {
+  .replaced { display: block; }
+  .thresholds { display: none; }
+}
+
+/* The numbers of the reader */
+#tbl-yours {
+  input {
+    width: 100%; max-width: 6.2rem; padding: 0.2rem 0.4rem; border: 1.5px solid $edge; border-radius: 8px; background: $node; color: $ink;
+    font: 500 0.84rem/1.4 $letters; text-align: center; font-variant-numeric: tabular-nums; appearance: textfield;
+    &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { appearance: none; margin: 0; }
+  }
+  td:has(input) { padding-block: 0.35rem; white-space: nowrap; }
+  td:has(.unit) input { width: calc(100% - 1.4em); }
+  .unit { display: inline-block; width: 1.4em; margin-right: -1.4em; padding-left: 0.3em; color: $soft; }
+  output { font-weight: 700; }
+  .yours { margin: 0.8rem 0 0; font: 400 0.8rem/1.5 $letters; color: $soft; text-align: left; text-wrap: pretty; }
+}
+
+/* The disc after the last word */
+.end-mark {
+  display: inline-block; width: 0.72em; height: 0.72em; margin-left: 0.45em; border-radius: 50%; background: radial-gradient(circle, $page 0 22%, $amber 25%);
+}
+
+/* The references */
+#refs { font: 400 0.8rem/1.5 $letters; .csl-entry { margin: 0 0 0.75rem; padding-left: 1.4em; text-indent: -1.4em; overflow-wrap: anywhere; } }
+.tippy-box { font: 400 0.8rem/1.5 $letters; .tippy-content { overflow-wrap: anywhere; } }
+
+/* The end of the page invites to take the PDF */
+body #quarto-content > .closing {
+  position: relative; z-index: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 6rem;
+  margin-top: 2rem; padding: 2.4rem var(--side); background: $cover; color: $on-night-soft; font: 400 0.9rem/1.55 $letters;
+  h2 { margin: 0 0 0.7rem; font-size: 2.1rem; font-weight: 500; color: $on-night; }
+  p { max-width: 26rem; margin: 0 0 0.9rem; }
+  a { color: $amber; font-weight: 600; }
+  img { width: 22rem; max-width: 100%; height: auto; }
+}
+
+/* ------------------------------------------------------------------------------------------------------
+   Phones
+   ------------------------------------------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+  html { font-size: 106.25%; }
+  .on-phone { display: block !important; }
+  .on-computer { display: none !important; }
+  main > section.part { margin-top: 4rem; }
+  main > section.part > h1, main > section.part > .standfirst { margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); border-radius: 0; }
+  main > section.part > h1 { padding-top: 2.6rem; }
+  main > section.part > .standfirst {
+    padding-bottom: 0;
+    p { max-width: none; }
+    .part-number { position: static; display: block; width: 100%; margin: 0.8rem 0 0; }
+    /* The words go first, and then the drawing */
+    display: flex; flex-direction: column-reverse;
+  }
+
+  /* Three columns of sentences don't fit in a phone, so each row becomes a card. A screen reader still finds
+     the titles of the columns, because we only take them out of the view */
+  main .wide > figure table.table {
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    &, tbody, tr, td { display: block; }
+    tr { padding: 1rem 0 0.95rem; border-bottom: 1px solid $edge; }
+    tbody > tr:first-child { border-top: 2px solid $ink; }
+    td { padding: 0; border: 0; }
+    td:first-child { margin-bottom: 0.35rem; font-size: 0.92rem; font-weight: 650; line-height: 1.4; }
+    td:nth-child(n + 3) { margin-top: 0.6rem; }
+  }
+  main .wide:not(#tbl-companies) > figure .cell-title { display: block; font-size: 0.76rem; color: $soft; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+}

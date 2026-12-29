@@ -8,11 +8,14 @@ Measures the colors of colors.py: the contrast of the text, and how different th
 - The distance between two colors is the one of the OKLab space, multiplied by 100. We simulate the
   three kinds of color blindness with the matrices of Machado et al. (2009),
   https://doi.org/10.1109/TVCG.2009.113, and ask for 8 or more in every pair.
+- The style of the page repeats some of the colors, because Sass can't read a file of Python. We compare them.
 """
 
+import re
 import sys
 from itertools import combinations
 from math import dist
+from pathlib import Path
 
 from colors import COLORS, ROLES
 
@@ -86,9 +89,19 @@ def distance(one, other, blindness=None):
     return 100 * dist(seen(one, blindness), seen(other, blindness))
 
 
+def repeated(mode):
+    """The colors of the style of the page, with the name that they have in colors.py."""
+    style = Path(__file__).parents[1] / "Quarto" / "styles" / f"{mode}.scss"
+    for name, color in re.findall(r"^\$([\w-]+): (#\w{6});$", style.read_text(), re.M):
+        yield name.replace("-", " "), color
+
+
 def main():
     problems = 0
     for mode, name in enumerate(("light", "dark")):
+        different = [color for color, value in repeated(name) if COLORS[color][mode] != value]
+        problems += len(different)
+        print(f"{name}: the style of the page has {len(different)} different colors {different or ''}".rstrip())
         for minimum, group in ((4.5, TEXT), (3, LINES)):
             measured = [
                 (contrast(COLORS[front][mode], COLORS[back][mode]), front, back)

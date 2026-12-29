@@ -265,7 +265,12 @@ class Canvas:
         )
 
     def picture(self, name, x, y, size):
-        """Draws an image of irasutoya/ with its center in x, y. size is its longest side."""
+        """
+        Draws an image of irasutoya/ with its center in x, y. size is its longest side. Up to 124 we use the
+        copy of irasutoya/small, which weighs a third and still has two pixels for each one of the page.
+        """
+        if size <= 124 and (HERE / "irasutoya" / "small" / f"{name}.webp").exists():
+            name = f"small/{name}"
         self.pictures.add(name)
         self.add(
             f'<use href="#{name}" transform="translate({x - size / 2:g} {y - size / 2:g}) '

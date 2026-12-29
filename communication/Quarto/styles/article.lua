@@ -5,7 +5,7 @@
 -- - ![Caption](figures/queue.svg) becomes the drawing for the reader: light or dark, for a computer or for a
 --   phone. The PDF has the light one.
 -- - The openings of the parts, the quotes, the boxes and the lists of tasks call a function of
---   typst/typst-template.typ in the PDF. In the page they have a class, and article.scss gives them their look.
+--   typst/typst-template.typ in the PDF. In the page they have a class, and common.scss gives them their look.
 --
 -- The text for the people who can't see a figure is inside of the SVG. Our Python code wrote it there.
 
@@ -138,6 +138,24 @@ local function is_wide(float)
   return wide
 end
 
+-- On a phone, each row of a wide table becomes a card, and then a cell needs the title of its column. The style
+-- sheet hides it in the other screens. We can't write it in an attribute of the cell, because Quarto drops the
+-- attributes when it applies tbl-colwidths
+local function with_titles(tbl)
+  local titles = tbl.head.rows[1].cells
+  local bodies = tbl.bodies
+  for _, body in ipairs(bodies) do
+    for _, row in ipairs(body.body) do
+      for i = 2, #row.cells do
+        local title = pandoc.utils.blocks_to_inlines(titles[i].contents)
+        row.cells[i].contents[1].content:insert(1, pandoc.Span(title, {class = "cell-title"}))
+      end
+    end
+  end
+  tbl.bodies = bodies -- Pandoc gave us a copy, and without this line the cells stay as they were
+  return tbl
+end
+
 local function FloatRefTarget(float, node)
   if typst then
     local result = call(is_wide(float) and "wide" or "narrow", {node})
@@ -146,7 +164,10 @@ local function FloatRefTarget(float, node)
       result:insert(1, raw_block("#online(" .. quoted(float.identifier) .. ")"))
     end
     return result
-  elseif is_wide(float) and not float.classes:includes("wide") then
+  elseif float.classes:includes("wide") then
+    float.content = quarto.utils.as_blocks(float.content):walk({Table = with_titles})
+    return float
+  elseif is_wide(float) then
     float.classes:insert("wide")
     return float
   end
@@ -199,6 +220,7 @@ local function with_notes(paragraph)
       elseif typst then
         return raw("#spot(" .. quoted(image.src) .. ", " .. quoted(read_drawing(image.src:gsub("%.svg$", "-light.svg")).description) .. ")")
       end
+      image.classes = {}
       notes:insert(pandoc.Div({pandoc.Plain({image})}, pandoc.Attr("", {"spot"})))
       return {}
     end,
@@ -279,11 +301,17 @@ local function Code(code)
   end
 end
 
--- A figure without a number
+-- A figure without a number. Quarto only keeps one of its images, and in the page we need the four versions
 local function Figure(figure)
   if typst then
     return call("plain-figure", figure.content, figure.caption.long)
   end
+  local result = pandoc.Blocks({raw_block('<figure class="quarto-figure' .. (is_wide(figure) and " wide" or "") .. '">')})
+  result:extend(figure.content)
+  result:insert(raw_block("<figcaption>"))
+  result:extend(figure.caption.long)
+  result:insert(raw_block("</figcaption></figure>"))
+  return result
 end
 
 -- The heading of a part and the paragraph under it are one piece, with the number of the part. In the PDF,
@@ -322,7 +350,7 @@ local function openings(doc)
           after.content:insert(1, raw("#indent;"))
         end
       else
-        result:insert(pandoc.Div({block}, pandoc.Attr("", {"lead"})))
+        result:insert(pandoc.Div({block}, pandoc.Attr("", {"first-letter"})))
       end
       i = i + 1
     else
@@ -337,7 +365,23 @@ local function openings(doc)
   return doc
 end
 
+-- The cover of the page has the end of the title in another color, like the PDF
+local function Meta(meta)
+  if not typst then
+    local title = pandoc.utils.stringify(meta.title)
+    local start, finish = title:find("analysts in the loop", 1, true)
+    assert(start, "The style of the cover needs the end of the title")
+    -- The browser would cut "fraud-prevention" in two lines
+    local before = title:sub(1, start - 1):gsub("fraud%-prevention", "<span>%0</span>")
+    meta["cover-title"] = pandoc.Inlines({
+      pandoc.RawInline("html", before), pandoc.Emph({pandoc.Str(title:sub(start, finish))})
+    })
+    return meta
+  end
+end
+
 return {
+  {Meta = Meta},
   {Pandoc = openings},
   {FloatRefTarget = FloatRefTarget},
   {Para = with_notes, Div = Div, Callout = Callout, BulletList = BulletList, Figure = Figure},

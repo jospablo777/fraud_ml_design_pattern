@@ -1,0 +1,18 @@
+<header id="title-block-header" class="quarto-title-block cover">
+<div class="inside">
+<div class="words">
+<p class="event"><img src="figures/nerdearla.svg" width="361" height="460" alt=""> Nerdearla Chile 2026</p>
+<h1 class="title">$if(cover-title)$$cover-title$$else$$title$$endif$</h1>
+<p class="subtitle">$subtitle$</p>
+$for(by-author)$
+<p class="author"><strong><a href="$it.url$">$it.name.literal$</a></strong><br>$for(it.affiliations)$$it.name$$sep$, $endfor$<br><a href="mailto:$it.email$">$it.email$</a><br>$published-title$ $date$</p>
+$endfor$
+<ul class="versions">
+<li><a href="technical_article.pdf">Read the PDF</a></li>
+<li><a href="https://nerdearla.com/nerdflix/tHTcBGFZgZ4/">Watch the talk, in Spanish</a></li>
+<li><a href="https://github.com/jospablo777/fraud_ml_design_pattern">See the code</a></li>
+</ul>
+</div>
+<img class="art" src="figures/hero.svg" width="1180" height="1010" alt="Three analysts work inside of the loop of the pattern: a payment passes the rules, the model and the policy, and some of them go to their desks" fetchpriority="high">
+</div>
+</header>

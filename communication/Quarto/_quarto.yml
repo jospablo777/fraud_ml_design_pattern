@@ -3,9 +3,21 @@ project:
   output-dir: ../../docs
   render:
     - technical_article.qmd
+  resources:
+    - /index.html # It sends the visitors of the main page to the article
+    - /interactive/*.js
+    - /figures/person-*.svg # interactive/cases.js shows them, and Quarto only looks for images in the text
+    - /figures/card.png
+  post-render: styles/after_render.lua
 
 website:
   title: "Designing fraud-prevention systems that keep analysts in the loop"
+  site-url: https://jospablo777.github.io/fraud_ml_design_pattern
+  favicon: figures/favicon.png
+  open-graph:
+    description: "A design pattern for fraud prevention that joins rules, machine learning and analysts, with thresholds that come from your costs."
+    image: figures/card.png
+  search: false
 
 filters:
   - styles/article.lua
@@ -13,6 +25,25 @@ filters:
 format:
   html:
     toc: true
+    toc-depth: 2
+    toc-location: left
+    toc-title: Contents
+    theme:
+      light: [styles/common.scss, styles/light.scss]
+      dark: [styles/common.scss, styles/dark.scss]
+    respect-user-color-scheme: true
+    css: fonts/fonts.css
+    title-block-banner: true
+    template-partials:
+      - styles/title-block.html
+    include-after-body:
+      - styles/closing.html
+      - text: <script type="module" src="interactive/start.js"></script>
+    syntax-highlighting: styles/code.theme
+    html-math-method: mathml
+    canonical-url: true
+    format-links: false
+    crossrefs-hover: false
   typst:
     papersize: a4
     citeproc: true
