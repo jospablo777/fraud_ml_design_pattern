@@ -41,6 +41,10 @@ end
 os.remove(folder .. "/site_libs/bootstrap/bootstrap-icons.css")
 os.remove(folder .. "/site_libs/bootstrap/bootstrap-icons.woff")
 
+-- Quarto copies all the content of this folder to the page, and it never empties it. If we leave it here, the
+-- style files of an old design come back in each render. It isn't there when we only create the PDF
+if pandoc.path.exists("site_libs") then pandoc.system.remove_directory("site_libs", true) end
+
 local document = "technical_article.typ"
 -- It isn't there when we only render the page (quarto render --to html)
 if io.open(document) then
