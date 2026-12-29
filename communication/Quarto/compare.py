@@ -51,6 +51,7 @@ class Article:
     notes: list = field(default_factory=list)
     references: list = field(default_factory=list)
     links: set = field(default_factory=set)
+    pages: int = 0
 
 
 def words(text):
@@ -71,7 +72,8 @@ def clean(text):
 def read_page(path):
     page = BeautifulSoup(path.read_text(encoding="utf8"), "html.parser")
     main, cover = page.find("main"), page.find(id="title-block-header")
-    article = Article()
+    # The end of the page says how long the PDF is
+    article = Article(pages=int(re.search(r"(\d+) pages", page.select_one(".closing").get_text())[1]))
     article.cover = [clean(text) for e in cover.select("h1, .subtitle, .author") for text in e.stripped_strings]
     # In the PDF, the list with the contents is before the abstract
     article.contents = [clean(a.get_text()) for a in page.select("#TOC a") if a["href"] != "#abstract"]
@@ -329,6 +331,9 @@ def main():
     print(f"Pages of the PDF: {len(pages)}, with {len(found)} texts in a wrong place")
     for number, problem, text in found:
         print(f"  page {number}: {text!r} {problem}")
+    if page.pages != len(pages):
+        problems += 1
+        print(f"  styles/closing.html says that the PDF has {page.pages} pages. Change it there and in the README")
     sys.exit(1 if problems else 0)
 
 

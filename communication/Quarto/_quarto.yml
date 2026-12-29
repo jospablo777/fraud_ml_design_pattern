@@ -51,7 +51,6 @@ format:
     keep-typ: true
     font-paths:
       - fonts
+    template: ../Typst/template.typ
     template-partials:
-      - typst/page.typ
-      - typst/typst-show.typ
-      - typst/typst-template.typ
+      - ../Typst/design.typ

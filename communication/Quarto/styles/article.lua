@@ -5,7 +5,7 @@
 -- - ![Caption](figures/queue.svg) becomes the drawing for the reader: light or dark, for a computer or for a
 --   phone. The PDF has the light one.
 -- - The openings of the parts, the quotes, the boxes and the lists of tasks call a function of
---   typst/typst-template.typ in the PDF. In the page they have a class, and common.scss gives them their look.
+--   ../Typst/design.typ in the PDF. In the page they have a class, and common.scss gives them their look.
 --
 -- The text for the people who can't see a figure is inside of the SVG. Our Python code wrote it there.
 
@@ -363,7 +363,12 @@ local function openings(doc)
       if typst and block.identifier == "references" then
         result:insert(raw_block("#pagebreak()"))
       end
-      result:insert(block)
+      if typst and block.identifier == "credits" then
+        -- They go to the margin together with their title
+        doc.blocks[i + 1].content:insert(1, block)
+      else
+        result:insert(block)
+      end
       i = i + 1
     end
   end

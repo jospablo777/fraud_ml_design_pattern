@@ -230,10 +230,12 @@
 #let narrow(body) = floating(block(width: 100%, body))
 #let wide(body) = floating(widen(wall(block(width: 100%, body))))
 
-#let code(body) = box(
-  fill: cream, outset: (y: 0.24em), inset: (x: 0.28em), radius: 0.24em,
-  text(font: mono, size: 0.84em, raw(body)),
-)
+// `raw` has its own font, and its letters are 80% of the size around them. A text(font: ...) outside of it
+// wouldn't change the font.
+#let code(body) = box(fill: cream, outset: (y: 0.24em), inset: (x: 0.28em), radius: 0.24em, {
+  show raw: set text(font: mono, size: 1.02em)
+  raw(body)
+})
 
 // The name of the company is next to its logo, so a screen reader skips the drawing
 #let logo(path) = box(baseline: 18%, pdf.artifact(image(path, height: 1.15em)))
@@ -332,12 +334,18 @@
   },
 ))))
 
-// The credits, in small letters
-#let colophon(body) = {
-  set text(font: sans, size: 7.9pt, fill: soft, hyphenate: false)
-  set par(justify: false, leading: 0.66em, first-line-indent: 0pt)
+// The credits go in the margin, next to the end of the text. In the text they'd need a page only for them when
+// the last one is full.
+#let colophon(body) = place(in-margin(up: 34mm, {
+  set text(font: sans, size: 7.4pt, fill: soft, hyphenate: false)
+  set par(justify: false, leading: 0.62em, first-line-indent: 0pt)
+  show heading: it => block(below: 2.6mm, titled(13pt, fill: ink, it.body))
+  block(height: 2mm, below: 4mm, {
+    place(dy: 1mm, tube((1mm, 0mm), (13mm, 0mm), width: 1.8pt))
+    payment(1mm, 1mm, 2.6mm, color: amber)
+  })
   body
-}
+}))
 
 // The height of the band that closes the article
 #let closing-height = 78mm
@@ -397,18 +405,18 @@
     lines.map(line => if line == [] { [~] } else { line }).join(linebreak())
   },
 )
-#let token(color) = words => text(fill: color, raw(words))
-#let NormalTok = token(on-night)
-#let FunctionTok = token(on-night-soft)
-#let OtherTok = token(on-night-soft)
-#let OperatorTok = token(on-night-soft)
-#let DataTypeTok = token(rgb("#5CD0C7"))
-#let ImportTok = token(rgb("#B9A5FF"))
-#let KeywordTok = token(rgb("#F0C6FB"))
-#let StringTok = token(rgb("#FFC65C"))
-#let DecValTok = token(rgb("#FFC65C"))
-#let FloatTok = token(rgb("#FFC65C"))
-#let CommentTok = token(on-night-soft)
+// The colors are the ones of styles/code.theme, for the page. A block with a kind of word that isn't here doesn't
+// compile, so we have all of them.
+#let kinds(count, color) = (words => text(fill: color, raw(words)),) * count
+#let (NormalTok, VariableTok) = kinds(2, on-night)
+#let (DataTypeTok, AttributeTok) = kinds(2, rgb("#5CD0C7"))
+#let (ImportTok, ControlFlowTok, PreprocessorTok) = kinds(3, rgb("#B9A5FF"))
+#let (KeywordTok, ConstantTok, ExtensionTok) = kinds(3, rgb("#F0C6FB"))
+#let (StringTok, SpecialStringTok, VerbatimStringTok, CharTok, SpecialCharTok) = kinds(5, rgb("#FFC65C"))
+#let (DecValTok, FloatTok, BaseNTok) = kinds(3, rgb("#FFC65C"))
+#let (FunctionTok, BuiltInTok, OperatorTok, OtherTok, RegionMarkerTok) = kinds(5, on-night-soft)
+#let (CommentTok, DocumentationTok, AnnotationTok, CommentVarTok, InformationTok) = kinds(5, on-night-soft)
+#let (ErrorTok, AlertTok, WarningTok) = kinds(3, rgb("#FF9094"))
 
 // ---------------------------------------------------------------------------------------------------------
 // The parts
@@ -604,7 +612,7 @@
 // ---------------------------------------------------------------------------------------------------------
 
 #let article(title: none, subtitle: none, authors: (), date-label: none, date: none, description: none, doc) = {
-  set document(title: title, author: authors.map(a => content-to-string(a.name)), description: description)
+  set document(title: title, author: authors.map(a => a.name), description: description)
   set text(font: serif, size: 10pt, fill: ink, lang: "en", region: "US", variations: (opsz: 10), hyphenate: true)
   set par(
     justify: true, leading: 0.74em, spacing: 0.74em, first-line-indent: 1.3em,

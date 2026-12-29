@@ -103,7 +103,21 @@ cd fraud_ml_design_pattern/communication/Quarto
 quarto render
 ```
 
-On our laptop it takes six seconds. It writes the page, the PDF and the figures in `docs`, which is the folder that GitHub Pages publishes. The page and the PDF come from the same file, [`technical_article.qmd`](communication/Quarto/technical_article.qmd). Make your changes there, because the next render writes over `docs`.
+On our laptop it takes six seconds. It writes the page, the PDF and the figures in `docs`, which is the folder that GitHub Pages publishes. The page and the PDF come from the same file, [`technical_article.qmd`](communication/Quarto/technical_article.qmd). Make your changes there, because the next render writes over `docs`. The folder [`communication`](communication) has the rest:
+
+| Folder | What it has |
+| --- | --- |
+| [`Quarto`](communication/Quarto) | The text, the references, the fonts, and the design of the page |
+| [`Typst`](communication/Typst) | The design of the PDF, and the complete document that Quarto writes for Typst in each render |
+| [`diagrams`](communication/diagrams) | The Python code of the figures, with the icons, the logos and the drawings |
+
+With Typst and uv, you can create the PDF from that document without Quarto:
+
+```bash
+cd communication/Typst
+uv run ../diagrams/draw.py
+typst compile --root .. --font-path ../Quarto/fonts technical_article.typ
+```
 
 A browser doesn't load the scripts of the chart if you open the page with a double click. Go back to the main folder, start a small server, and open <http://localhost:8000/technical_article.html>:
 
@@ -131,7 +145,7 @@ python3 pattern/check_numbers.py               # the numbers of the article
 | Tool | Version | License | What it does here |
 | --- | --- | --- | --- |
 | [Quarto](https://quarto.org/) | 1.11.10 | MIT | Creates the page and the PDF from one file |
-| [Typst](https://typst.app/) | 0.15.1 | Apache 2.0 | Makes the PDF, with [our design](communication/Quarto/typst/typst-template.typ) |
+| [Typst](https://typst.app/) | 0.15.1 | Apache 2.0 | Makes the PDF, with [our design](communication/Typst/design.typ) |
 | [Python](https://www.python.org/) | 3.14.6 | PSF | Draws the figures and calculates the numbers |
 | [uv](https://docs.astral.sh/uv/) | 0.11.29 | MIT or Apache 2.0 | Installs the packages, with the exact versions that each script has in its first lines |
 | [uharfbuzz](https://github.com/harfbuzz/uharfbuzz) and [fontTools](https://github.com/fonttools/fonttools) | 0.57.0 and 4.69.1 | Apache 2.0 and MIT | Measure the letters, so a text doesn't leave its box |
