@@ -10,6 +10,7 @@ author:
 description-meta: "A design pattern for fraud prevention that joins rules, machine learning and analysts: thresholds from costs, full queues, late scores, and the records that connect the parts."
 published-title: "Last updated"
 date: last-modified
+date-format: long
 bibliography: references.bib
 csl: apa.csl
 link-citations: true
@@ -22,6 +23,8 @@ A fraud team has rules, a model and some analysts, and each of the three fails i
 This article describes a design pattern that joins them. The rules take the explicit cases, the model gives a score to the rest, and a policy turns each score into an action. The analysts review the cases where their time pays for itself, and their answers go back to the other parts.
 
 The idea is from 1970, and several companies use it today. We add what you need to build it next week: how to get the thresholds from your costs, what to do when the queue is full or the score is late, how many automatic cases to check, and the data that each part gives to the next one. We test it with the numbers of an invented company, where it costs 23% less than the model alone. We also show the case where it only saves three dollars.
+
+![The pattern in one line. Each part keeps its color in the rest of the figures.](figures/short-path.svg)
 
 ::: {.callout-note}
 ## About this edition
@@ -69,7 +72,7 @@ Then there's the truth, which arrives late or never arrives. When we approve a f
 
 The clock doesn't help either. A person is waiting in front of a screen, and Stripe answers in less than 100 milliseconds [@StripeRadar2023]. An analyst needs minutes. She can't be inside of every payment, so somebody has to design which ones wait for her and what happens in the meantime.
 
-And the other side reads our answers. Somebody with a hundred stolen cards can spend a few of them to learn what we block [@Lunghi2023, p. 28]. Foster Provost wrote it in a comment to the article of Bolton and Hand, before most of the tools that we use existed:
+![](figures/spot-swindler.svg){.spot}And the other side reads our answers. Somebody with a hundred stolen cards can spend a few of them to learn what we block [@Lunghi2023, p. 28]. Foster Provost wrote it in a comment to the article of Bolton and Hand, before most of the tools that we use existed:
 
 ::: {.pull-quote}
 > As soon as a model is put into place, it begins to lose effectiveness.
@@ -87,13 +90,13 @@ A model joins hundreds of signals that no person could join, and it reads the la
 
 [^score]: **Score.** The number that the model gives to a payment. In this article it's always the probability that the payment is a fraud, between 0 and 1. Many models return a number that looks like a probability and isn't one, and that has its own paragraph in the section about thresholds.
 
-[^drift]: **Drift.** The slow (or sudden) difference between the data that the model learned from and the data that it reads now. Customers change their habits, and fraudsters change them on purpose.
+[^drift]: **Drift.** The slow (or sudden) difference between the data that the model learned from and the data that it reads now. Customers change their habits, and fraudsters change them on purpose. In 2021, the authors of a model for the queues of a museum in Florence asked if they could still trust it when the museum opened again after the lockdown. Their answer was "Probably not!" [@Muccini2021, sec. IV].
 
 [^label]: **Label.** The true answer of a past case, fraud or good, that the model uses to learn.
 
 An analyst can do something that the other two can't: she can find out more. She calls the customer, or she notices that five new accounts sent a photo of the same kitchen. She can also say that she has never seen something like this. But her day has a limited number of hours, and the cases that reach her are the hard ones. In an experiment with real payments of the gray zone, professional analysts were right in 62% of them [@Jesus2021, table 1]. Use her time where the model doubts and the error is expensive (@fig-three-pillars).
 
-![What the rules, the model and the analysts give to the system, and what each one lacks. In the rest of the figures they keep these colors.](figures/three-pillars.svg){#fig-three-pillars}
+![What the rules, the model and the analysts give to the system, and what each one lacks.](figures/three-pillars.svg){#fig-three-pillars}
 
 ## The model is a small box {#from-hidden-technical-debt-to-ml-enabled-fraud-systems}
 
@@ -101,13 +104,13 @@ On a whiteboard, the model goes in the center and takes half of the space. In th
 
 [^debt]: **Hidden technical debt.** The work that we leave for later when we choose the quick way, with the interest that we pay on it. In a system with ML most of it is outside of the model, in the code that moves and checks the data.
 
-![The code of the model is a small part of the system. Adapted from Sculley et al. (2015, fig. 1), with the policy and the analysts.](figures/system-anatomy.svg){#fig-system-anatomy}
+![The code of the model is a small part of the system. Adapted from @Sculley2015 [fig. 1], with the policy and the analysts.](figures/system-anatomy.svg){#fig-system-anatomy}
 
-These systems break where two boxes touch. A team changes the name of a column, the model starts to receive an empty value, and for a whole weekend all the phones look new. Nobody made a mistake inside of their own box. In 20 interviews, Lewis et al. counted 140 problems like this one, where somebody assumed something false about another part. Of the information that nobody had shared, 36% was about the model, like how to call it or how to read its answer [-@Lewis2021Mismatch, p. 134-135].
+These systems break where two boxes touch. A team changes the name of a column, the model starts to receive an empty value, and for a whole weekend all the phones look new. Nobody made a mistake inside of their own box. In 20 interviews, @Lewis2021Mismatch [p. 134-135] counted 140 problems like this one, where somebody assumed something false about another part. Of the information that nobody had shared, 36% was about the model, like how to call it or how to read its answer.
 
 So we plan the parts together (@fig-planning-view), and the analysts are one of them. In a Dutch bank they joined the project when the model was finished. The data scientists had described its signals with their own words, and the analysts had to write a translation document to understand them [@Dobbe2024, p. 20, 32]. Invite an analyst to the first meeting. She will read that screen 100 times a day, so she's the first person who can tell you what is missing.
 
-![Who plans what. The questions of each group change the work of the others, so the architecture is the place where they meet. Adapted from Lewis et al. (2021), Andersen & Maalej (2024) and Kästner (2025).](figures/planning-view.svg){#fig-planning-view}
+![Who plans what. The questions of each group change the work of the others, so the architecture is the place where they meet. Adapted from @Lewis2021Mismatch, @Andersen2024 and @Kaestner2025.](figures/planning-view.svg){#fig-planning-view}
 
 # The pattern {#part-pattern .part}
 
@@ -121,15 +124,15 @@ A design pattern[^pattern] is a solution that several teams found for the same p
 
 [^pattern]: **Design pattern.** A solution with a name, the situation where it works, and its consequences, including the bad ones. A blueprint tells you what to build. A pattern also tells you when you shouldn't.
 
-![The card of the pattern. Its fields are the ones that Heiland et al. (2023) use in their catalog.](figures/pattern-card.svg){#fig-pattern-card}
+![The card of the pattern. Its fields are the ones that @Heiland2023 use in their catalog.](figures/pattern-card.svg){#fig-pattern-card}
 
 When we write "block", think of any measure that puts pressure on the payment[^mitigation]. The money can wait until tomorrow, or the customer can confirm who she is with a document. Airbnb, for example, uses small charges that the owner of the card has to confirm [@Airbnb2018], and for a good guest that is much better than a cancelled trip.
 
-[^mitigation]: **Mitigation.** Any action that reduces the damage of a possible fraud: block, hold, ask for another check, or lower a limit. The ones that you can undo are the best place to start.
+[^mitigation]: **Mitigation.** Any action that reduces the damage of a possible fraud: block, hold, ask for another check, or lower a limit. The ones that you can undo are the best place to start [@Kaestner2025, ch. 7].
 
 ## Where it comes from {#sec-origin}
 
-The idea isn't ours. Chow studied in 1970 a classifier that can refuse to answer, so a person takes those cases [@Hendrickx2024, sec. 1]. In 2002 it was already in the literature about fraud. Bolton and Hand recommend "a graded system of investigation", where the highest scores get an immediate and expensive one and the next ones get a cheaper look [-@Bolton2002, p. 246]. In the same publication, Provost separates the cases that a system can close alone from the ones where the computer and the person work together [p. 250]. Our gray zone is there, 24 years before our talk (@fig-origins).
+The idea isn't ours. Chow studied in 1970 a classifier that can refuse to answer, so a person takes those cases [@Hendrickx2024, sec. 1]. In 2002 it was already in the literature about fraud. Bolton and Hand recommend "a graded system of investigation", where the highest scores get an immediate and expensive one and the next ones get a cheaper look [-@Bolton2002, p. 246]. In the same publication, Provost separates the cases that a system can close alone from the ones where the computer and the person work together [@Bolton2002, p. 250]. Our gray zone is there, 24 years before our talk (@fig-origins).
 
 ![Fifty-six years of the same idea. Each source is in the references.](figures/origins.svg){#fig-origins}
 
@@ -159,9 +162,9 @@ If you know the patterns for systems with ML, you'll recognize the relatives of 
 | ![](figures/logo-bank.svg){.logo} A Dutch bank | Rules produce the alerts of money laundering, a model filters them, and the analysts decide [@Dobbe2024, p. 16-17]. |
 | ![](figures/logo-uber.svg){.logo} Uber | A variant: the system proposes new rules, and the analysts approve the rules instead of the payments [@Zelvenskiy2022]. |
 
-: Public cases of the pattern. {#tbl-companies tbl-colwidths="[24,76]"}
+: Public cases of the pattern. {#tbl-companies .wide tbl-colwidths="[20,80]"}
 
-Having a queue doesn't mean having a good one. In a survey of 1,278 professionals of online shops, they open 21% of their orders by hand, and in more than four of each five the answer is yes [@MRC2026, p. 8, 30]. That's a lot of work to say yes, and the part about costs is about how to avoid it.
+[**21%** of the orders pass through the hands of a person, in a survey of online shops]{.number}Having a queue doesn't mean having a good one. In a survey of 1,278 professionals of online shops, they open 21% of their orders by hand, and in more than four of each five the answer is yes [@MRC2026, p. 8, 30]. That's a lot of work to say yes, and the part about costs is about how to avoid it.
 
 ## How a payment crosses the system {#sec-anatomy}
 
@@ -175,7 +178,7 @@ The model answers how probable it is that a payment is a fraud. The policy[^poli
 Sam Kelsey, engineer at Monzo [@MonzoPlatform2025]
 :::
 
-The separation pays off on the day that something changes. A new model needs new thresholds, because its 0.8 doesn't mean the same as the 0.8 of the old one [@Sculley2015, p. 7]. When a review becomes more expensive, you change the policy and leave the model alone (@fig-score-policy-action).
+The separation pays off on the day that something changes. A new model needs new thresholds, because its 0.8 doesn't mean the same as the 0.8 of the old one [@Sculley2015, p. 7]. When a review becomes more expensive, you change the policy and leave the model alone (@fig-score-policy-action). And when a new model fails, you go back to the old one without touching the rest [@Nazir2024, sec. 4.1].
 
 ![The model gives a number, the policy compares it with two thresholds, and the action follows. The thresholds are the ones of our invented company.](figures/score-policy-action.svg){#fig-score-policy-action}
 
@@ -196,7 +199,7 @@ Some cases don't start with a payment. A bank warns us about an account, the pol
 
 A case can need a person for two different reasons [@Hendrickx2024, sec. 2.2]. The first one is ambiguity: the model knows many payments like this one, and a good part of them were frauds. The second one is novelty[^novelty]: the model has never seen anything like it. The score only tells us about the first reason. A new kind of fraud can receive a score of 1%, and the model gives that answer with total calm.
 
-[^novelty]: **Novelty.** How far a case is from everything that the model learned. A simple way to measure it is the distance to the most similar cases of the past. It needs no labels, so it works on the first day of a new fraud.
+[^novelty]: **Novelty.** How far a case is from everything that the model learned. A simple way to measure it is the distance to the most similar cases of the past. It needs no labels, so it works on the first day of a new fraud. @Hilal2022 review the methods for financial fraud.
 
 So the queue has two doors (@fig-two-doors). Through the first one enter the scores of the gray zone. The second one is for the strange payments, whatever their score is. Grab built the second door with a model that learns without labels, and its experts study what comes through it [@GrabAnomaly2023]. There's no probability here to compare with a cost, so we give this door a number of places per day and take the strangest cases first.
 
@@ -227,6 +230,8 @@ Some of these fields look like details until you miss them. The outcome accepts 
 
 The other records have their own lessons. The score carries the version of the model that produced it, because a number alone doesn't say where it came from [@Sculley2015, p. 6]. The decision has the version of the policy and its reason. If we picked the case for a random sample, it also has the probability of being picked, and we'll need it to count errors in [the section about the sample](#sec-sampling).
 
+Some days the messages arrive twice, or broken. A shop sends the same payment again because its connection failed, and with the same `decision_id` the second one doesn't open another case. When a record doesn't pass the check of the schema, keep it in a separate place with the error, and count how many arrive there [@Konieczny2025, ch. 3-4]. If you throw it away, ten minutes of an analyst go with it.
+
 ![The three records of a decision, and the one that arrives later. The schemas are in the [folder `pattern/contract`](https://github.com/jospablo777/fraud_ml_design_pattern/tree/main/pattern/contract) of the repository, with an example of each one.](figures/data-contract.svg){#fig-data-contract}
 
 ## When the score is late {#sec-late}
@@ -235,11 +240,13 @@ One day the model doesn't answer. The policy has 100 milliseconds for the whole 
 
 [^fallback]: **Fallback.** What the system does when a part doesn't answer. Another name for the idea is graceful degradation: the system works a bit worse for a while, and it keeps working.
 
-The first plan that comes to mind is to send those payments to the analysts. The arithmetic says no. Our company receives 14 payments a minute, so ten minutes without scores are 139 cases, and the team can review 108 in a whole day. The second plan is to block everything, and it has been tried. On February 15, 2019, a processor of payments in Canada was out for eight hours, and the rules that it had left for those cases declined the 600,000 transactions that arrived, the good ones too [@Visa2022].
+[**600,000** transactions declined in eight hours, because the plan B was to block everything]{.number}The first plan that comes to mind is to send those payments to the analysts. The arithmetic says no. Our company receives 14 payments a minute, so ten minutes without scores are 139 cases, and the team can review 108 in a whole day. The second plan is to block everything, and it has been tried. On February 15, 2019, a processor of payments in Canada was out for eight hours, and the rules that it had left for those cases declined the 600,000 transactions that arrived, the good ones too [@Visa2022].
 
 ![A decision in 100 milliseconds, when the score arrives on time and when it doesn't. The times are invented.](figures/late-score.svg){#fig-late-score}
 
 Ours looks at the amount. After the rules, only 1 payment in 1,000 is a fraud, so approving the small ones is the cheapest answer. The large ones wait, because a fraudster who notices the problem will use it. Write in the record that the score was late, and calculate it when the model returns: those payments need a second look. And try the plan before you need it. Turn off the model on a quiet morning and watch what happens.
+
+The desk of the analysts can be down too. Then the policy goes back to only one threshold, the one that we calculate for a company without analysts in [the next part](#sec-thresholds).
 
 # The costs decide {#part-costs .part}
 
@@ -257,17 +264,17 @@ The gray zone needs two numbers, the place where it starts and the place where i
 | We block a good customer | $F$ | $40 | The profit of the sale, and some of her next purchases |
 | An analyst reviews a case | $R$ | $5 | Ten minutes, at $30 an hour |
 
-: The three costs of our invented company. {#tbl-costs tbl-colwidths="[30,12,18,40]"}
+: The three costs of our invented company. {#tbl-costs tbl-colwidths="[30,14,16,40]"}
 
 Let's call $p$ the probability that a payment is a fraud. If we approve it, we lose $L$ when it's a fraud, so the average cost of approving is $p L$. If we block it, we lose $F$ when the customer is good, and the average cost is $(1 - p) F$. A review costs $R$ every time, if the analyst never makes a mistake. For each payment we choose the cheapest of the three.
 
 Approving is cheaper than asking while $p L < R$. Blocking is cheaper than asking when $(1 - p) F < R$. The review is worth it between those two points:
 
 $$
-\frac{R}{L} \; < \; p \; < \; 1 - \frac{R}{F}
+\frac{R}{L} < p < 1 - \frac{R}{F}
 $$
 
-In our company, that is between 2.5% and 87.5%. Without analysts there would be only one threshold, $F / (F + L)$, and it's 16.7% [@Elkan2001, eq. 2]. Look at that number again. Just over it, we would block customers who are good in five of every six cases, because a fraud costs five times more than an angry customer. The gray zone exists to avoid that. Tortorella published this method of two thresholds in 2000 [@Hendrickx2024, sec. 5]. In @fig-thresholds you can see the three costs and move them.
+[**16.7%** is the only threshold of our company when there is nobody to ask]{.number}In our company, that is between 2.5% and 87.5%. Without analysts there would be only one threshold, $F / (F + L)$, and it's 16.7% [@Elkan2001, eq. 2]. Look at that number again. Just over it, we would block customers who are good in five of every six cases, because a fraud costs five times more than an angry customer. The gray zone exists to avoid that. Tortorella published this method of two thresholds in 2000 [@Hendrickx2024, sec. 5]. @fig-thresholds has the three costs, and in the web page you can move them.
 
 ![What each action costs on average, for each probability of fraud. We choose the lowest line. In this example the analyst also makes mistakes: she approves 10% of the frauds and blocks 5% of the good customers.](figures/thresholds.svg){#fig-thresholds .interactive}
 
@@ -291,12 +298,13 @@ The third is that all the frauds cost $200. The policy knows the amount of each 
 
 ![How the gray zone moves. Each row changes one thing in our invented company.](figures/band-changes.svg){#fig-band-changes}
 
-The cost $F$ is the hard one to estimate, because the customer who leaves doesn't send an invoice. Amarasinghe et al. add two things: the probability of losing the sale, and the probability of losing the customer multiplied by what she would have bought later [-@Amarasinghe2024, p. 6 of the extended version]. Start with that and write down what you assumed. The formulas are in a file of Python without dependencies, [`policy.py`](https://github.com/jospablo777/fraud_ml_design_pattern/blob/main/pattern/policy.py), so you can try your numbers there:
+![](figures/spot-customer.svg){.spot}The cost $F$ is the hard one to estimate, because the customer who leaves doesn't send an invoice. Amarasinghe et al. add two things: the probability of losing the sale, and the probability of losing the customer multiplied by what she would have bought later [-@Amarasinghe2024, p. 6 of the extended version]. Start with that and write down what you assumed. The formulas are in a file of Python without dependencies, [`policy.py`](https://github.com/jospablo777/fraud_ml_design_pattern/blob/main/pattern/policy.py), so you can try your numbers there:
 
 ```python
 from policy import Costs
 
-costs = Costs(loss=200, friction=40, review=5, missed=0.10, stopped=0.05)
+costs = Costs(loss=200, friction=40, review=5,
+              missed=0.10, stopped=0.05)
 costs.band()                 # (0.038, 0.569)
 costs.cut_without_analyst()  # 0.167
 ```
@@ -311,7 +319,7 @@ The problem is that the cases don't arrive in order, one every six minutes. They
 
 ![How long a case waits, for a team of three with reviews of ten minutes. The curve is the formula of Erlang C.](figures/queue.svg){#fig-queue}
 
-So decide how long a case can wait, and read in the curve how many you can accept. With the team busy 80% of the time the wait is 11 minutes, and the quiet hours are useful for the sample of the next section.
+[**27 minutes** is what a case waits when the team is busy 90% of the time]{.number}So decide how long a case can wait, and read in the curve how many you can accept. With the team busy 80% of the time the wait is 11 minutes, and the quiet hours are useful for the sample of the next section.
 
 Then the big sale arrives, with three times more payments. Now 191 cases fall in the gray zone, and there are 108 places. The usual answer is to take the highest scores first, and it wastes the places. We would block a payment of 95% without help. The analyst would only confirm it, and sometimes she would approve it by mistake. The valuable cases are the ones where she can change the decision, and they are near the 16.7% of the previous section (@fig-full-queue).
 
@@ -319,9 +327,9 @@ Then the big sale arrives, with three times more payments. Now 191 cases fall in
 
 The value of a review is what the best automatic action would cost, minus what the review costs. Sort the cases by that value, take the first 108, and let the policy close the rest alone. In our company that day costs $5,712. If the analysts take the highest scores first it costs $6,199, and in the order of arrival, $6,248.
 
-You don't even need to sort. The same formula gives a narrower gray zone if you raise the price of the review. On the day of the sale, a price of $10.32 fills the 108 places exactly, with thresholds of 6.8% and 47.7%. That price is useful for something else: one more place that day would save $5.32, after you pay for it. When you ask for another analyst, bring that number to the meeting.
+[**$5.32** is what one more place in the queue saves on the day of the sale]{.number}You don't even need to sort. The same formula gives a narrower gray zone if you raise the price of the review. On the day of the sale, a price of $10.32 fills the 108 places exactly, with thresholds of 6.8% and 47.7%. That price is useful for something else: one more place that day would save $5.32, after you pay for it. When you ask for another analyst, bring that number to the meeting.
 
-There are two more ways to help. If five payments come from the same phone, one review can close the five. In a security team, grouping similar alerts and giving them to the person with the right skills raised the number of investigated alerts by 28% [@Ghadermazi2024, p. 19:17]. And every case needs an expiry time[^expiry]. When it passes, the policy takes the cheapest automatic action, and the record says that nobody looked.
+There are two more ways to help. If five payments come from the same phone, one review can close the five. In a study about network attacks, to check only one case of each group would save 37% of the work of the experts [@Yuan2026, p. 206]. In a security team, grouping similar alerts and giving them to the person with the right skills raised the number of investigated alerts by 28% [@Ghadermazi2024, p. 19:17]. And every case needs an expiry time[^expiry]. When it passes, the policy takes the cheapest automatic action, and the record says that nobody looked.
 
 [^expiry]: **Expiry time.** The moment when a case can't wait more, because the hotel wants an answer or because the money is leaving. In many companies it's part of a service-level agreement, or SLA.
 
@@ -331,7 +339,7 @@ The analysts only see the gray zone, so they only find errors there. In a normal
 
 A random sample is the way to look at both groups. The question is how large, and for the approvals the answer isn't nice. If you review $n$ payments at random and find no fraud, the real share can still be as high as $3/n$ [@Eypasch1995]. After 100 clean reviews it can be 3%. To say that it's under 0.5% you need 598 reviews, almost 100 hours of work. In our company the real share is 0.03%, so the sample would find nothing for months.
 
-There's a better place to look. The 135 payments that are just under the threshold, between 1% and 3.8%, contain 42% of the frauds that we approve. Take the sample from there, and wait for the complaints to learn about the rest.
+[**42%** of the frauds that we approve are in 135 payments, just under the threshold]{.number}There's a better place to look. The 135 payments that are just under the threshold, between 1% and 3.8%, contain 42% of the frauds that we approve. Take the sample from there, and wait for the complaints to learn about the rest.
 
 The blocks are the opposite case. There are only seven a day, and one or two are good customers, so our team can review all of them in 72 minutes. A larger company can take 100 at random: if 80 were frauds, the real share is between 72% and 88%. Give the blocks more weight than the approvals, because no complaint will ever tell you about them (@fig-labels).
 
@@ -345,7 +353,7 @@ Let's compare the alternatives with the same day of 20,000 payments and 20 fraud
 
 ![What the same day costs with each alternative. The quality of the rules, the model and the analysts is invented, and the script is in the repository.](figures/comparison.svg){#fig-comparison}
 
-The pattern saves $555 a day against the model alone. If you pay the whole shift of the three analysts, instead of the minutes of the reviews, the saving falls to $333. And if our analysts were like the ones of the experiment, it would be three dollars. The model and the queue would be the same, and the pattern wouldn't be worth the trouble. All its value comes from people who are good at the cases of the gray zone, with the tools and the time to be good at them.
+[**$555** is what the pattern saves in a day, and only $3 when the reviews are bad]{.number}The pattern saves $555 a day against the model alone. If you pay the whole shift of the three analysts, instead of the minutes of the reviews, the saving falls to $333. And if our analysts were like the ones of the experiment, it would be three dollars. The model and the queue would be the same, and the pattern wouldn't be worth the trouble. All its value comes from people who are good at the cases of the gray zone, with the tools and the time to be good at them.
 
 The bill has other lines. The policy is one more part to test and to keep in version control. Somebody has to watch the queue, because it can fail without any error in the logs. The vacations of the analysts are now a problem of capacity of the system. And there are situations where something simpler wins.
 
@@ -403,7 +411,9 @@ The most common one is a label for the model. Kadam measured how much it helps: 
 
 [^recall]: **Recall and precision.** Recall is the share of all the frauds that we find. Precision is the share of our alerts that are frauds. When you move a threshold, one normally goes up and the other goes down.
 
-Keep those labels apart from the complaints of the customers. The answers of the analysts are few and recent, and they come from the cases that our own policy chose. The complaints are many, and they are late. Dal Pozzolo et al. trained one model with each group and joined their scores, and it found more frauds in the first alerts of the day than one model with everything mixed [-@DalPozzolo2018, p. 3790, 3793-3794].
+[**6.81%** more recall, on average, with the answers of the experts of a payment company]{.number}Keep those labels apart from the complaints of the customers. The answers of the analysts are few and recent, and they come from the cases that our own policy chose. The complaints are many, and they are late. Dal Pozzolo et al. trained one model with each group and joined their scores, and it found more frauds in the first alerts of the day than one model with everything mixed [-@DalPozzolo2018, p. 3790, 3793-3794].
+
+The label of a person has its own errors. Many methods that learn from an expert suppose that she never fails and never gets tired [@MosqueiraRey2023, p. 3011-3012], and by five in the afternoon ours has opened twenty cases. Give the same case to two of them from time to time. How often they agree tells you how far to trust their labels.
 
 Other answers don't go to the model. If she sees the same trick three times, she can write a rule today, and the model will learn it next month. In a study with three analysts of a bank, a tool that proposed the first draft helped them to write a rule in around 6 minutes, against 8 with their own tools [@Ding2023, sec. 6]. If she finds that the age of the accounts is wrong for a whole country, that's a repair in the data. And if she changes the decision in half of the cases of a zone, the policy needs other thresholds. @fig-operative-learning has the complete cycle: act, find out what happened, and change the part that failed.
 
@@ -421,7 +431,7 @@ Monzo gives it a similar place. It reads the answers and the documents of the cu
 
 We aren't lawyers, so read this section and then ask one.
 
-Chile has a new law of data protection, the Ley 21.719, and it starts on October 15, 2027. Its article 8 bis gives people the right not to be subject to decisions based on the automated processing of their data, when those decisions have legal effects or affect them significantly. A contract can be an exception. But in every case, also in the exceptions, the company has to guarantee an explanation, the intervention of a person, a way to give one's point of view, and a review of the decision [@Ley21719]. A blocked payment can be one of those decisions.
+[**2027** is the year when the new law of Chile starts, on October 15]{.number}Chile has a new law of data protection, the Ley 21.719, and it starts on October 15, 2027. Its article 8 bis gives people the right not to be subject to decisions based on the automated processing of their data, when those decisions have legal effects or affect them significantly. A contract can be an exception. But in every case, also in the exceptions, the company has to guarantee an explanation, the intervention of a person, a way to give one's point of view, and a review of the decision [@Ley21719]. A blocked payment can be one of those decisions.
 
 In the European Union, article 22 of the GDPR is similar, with one word of difference. It talks about decisions based "solely" on automated processing [@GDPR2016]. That word invites a trick, which is to put a person at the end to press a button. The guidelines of the European authorities already answered it. The intervention has to be "meaningful, rather than just a token gesture", and the person needs "the authority and competence to change the decision" [@WP251, p. 21]. In 2023, the Court of Justice added that the score itself can be the decision, if the company that receives it "draws strongly" on it [@Schufa2023]. The regulation of 2024 about high-risk systems, on the other hand, leaves the detection of financial fraud out of its point about credit scores [@AIAct2024, annex III].
 
@@ -437,7 +447,7 @@ Five numbers to look at every day, three speeds to change things, the common way
 
 ## What to measure {#evaluation-must-fit-the-socio-technical-system}
 
-On Friday the team celebrates a model with a better AUC[^auc]. On Monday the queue is full, because the new model gives higher scores to everybody and nobody moved the thresholds. The model improved and the system got worse. Fazelpour explains another version of the same problem: the analysts had learned when to trust the old model, and the new one fails in other places [-@Fazelpour2025, sec. 3.3]. So we measure the whole decision, and we compare it with what the company had before.
+On Friday the team celebrates a model with a better AUC[^auc]. On Monday the queue is full, because the new model gives higher scores to everybody and nobody moved the thresholds. The model improved and the system got worse, because the rest of it was still tuned to the old one [@Amershi2019SE, p. 299]. Fazelpour explains another version of the same problem: the analysts had learned when to trust the old model, and the new one fails in other places [-@Fazelpour2025, sec. 3.3]. The AUC also counts payments that nobody will ever open. The researchers who work with the data of Worldline count the frauds among the first 100 cards of the day, because that's what the investigators can check [@Carcillo2021, p. 322]. So we measure the whole decision, and we compare it with what the company had before.
 
 [^auc]: **AUC.** A number that says how well a model puts the frauds over the good payments, from 0.5 (at random) to 1 (perfect). It says nothing about the thresholds or about the queue. The model of our example has 0.99.
 
@@ -451,25 +461,25 @@ If you only have space for five numbers on the wall, we'd put the ones of @tbl-m
 | The oldest case | How long it has waited at the end of the day | It passes its expiry time |
 | Changed answers | How often the analyst decides something different from what the policy would do alone | It's near zero, or the sample says that her changes are wrong |
 
-: Five numbers to look at every day. {#tbl-metrics tbl-colwidths="[22,41,37]"}
+: Five numbers to look at every day. {#tbl-metrics .wide tbl-colwidths="[22,41,37]"}
 
 ![What to measure in each part of the system, and the balances that the policy decides.](figures/metrics-framework.svg){#fig-metrics-framework}
 
 ## Three speeds of change {#mlops-and-platform-engineering-are-part-of-the-argument}
 
-When something fails, there are three things that we can change, and each one has its own speed (@fig-mlops-lifecycle). The policy is the fastest. A new threshold is a line of code and a review from a colleague, so it's ready in an afternoon. The data takes longer, because somebody has to find where the column broke. The model is the slowest one: it needs labels, and we saw that they arrive weeks later. On a bad day, start with the policy. It gives you time to repair the other two. The work of doing all this without fear has a name, MLOps[^mlops].
+When something fails, there are three things that we can change, and each one has its own speed (@fig-mlops-lifecycle). The policy is the fastest. A new threshold is a line of code and a review from a colleague, so it's ready in an afternoon. The data takes longer, because somebody has to find where the column broke. The model is the slowest one: it needs labels, and we saw that they arrive weeks later. You don't have to train it every month either. One of the tactics that Järvenpää et al. collected to save energy is to do it only when you detect drift [-@Jarvenpaa2024, sec. 4.6]. On a bad day, start with the policy. It gives you time to repair the other two. The work of doing all this without fear has a name, MLOps[^mlops].
 
-[^mlops]: **MLOps.** The practices that keep a model working after the launch: to train it again, test it, release it and watch it, with programs that do each step in the same way every time.
+[^mlops]: **MLOps.** The practices that keep a model working after the launch: to train it again, test it, release it and watch it, with programs that do each step in the same way every time. @Tan2026 explain how to build a platform for them.
 
 ![Three cycles with different speeds around the same records.](figures/mlops-lifecycle.svg){#fig-mlops-lifecycle}
 
-Keep the old versions. In June, a customer asks why we blocked her in March. To answer, we need the model of March, its thresholds, and the data that it read that day. Lewis et al. propose to give one version to all of them together [-@Lewis2021Challenges, p. 637], and Lin and Ryaboy recommend logs that nobody can edit [-@Lin2013, p. 11].
+Keep the old versions. In June, a customer asks why we blocked her in March. To answer, we need the model of March, its thresholds, and the data that it read that day. @Lewis2021Challenges [p. 637] propose to give one version to all of them together, and Lin and Ryaboy recommend logs that nobody can edit [-@Lin2013, p. 11].
 
 A change of threshold deserves one page of text. In software architecture it's called a decision record[^adr], and it says what we decided, why, and who agreed. A team of Chilean universities used them to review a system with ML, and people of different areas ended up discussing the same decision with the same paper on the table [@Cruz2023, p. 6-7]. You can also write the promises of the pattern as tests, which Richards and Ford call fitness functions [-@Richards2025, p. 87]. "The gray zone never sends more cases than places" is one. "Every block has a reason" is another. Run them every day, and they will tell you when the system stops being the one that you designed.
 
 [^adr]: **Architecture decision record (ADR).** A short document for one decision: the context, what we chose, and the consequences that we accept. It lives next to the code.
 
-Before a new model decides anything, let it run next to the old one with the same payments [@Washizaki2020, p. 4]. Its answers go to the record and nobody acts on them. In some days you will know how many cases it would have sent to the queue, before the analysts find out in person.
+Before a new model decides anything, let it run next to the old one with the same payments [@Washizaki2020, p. 4]. Its answers go to the record and nobody acts on them. In some days you will know how many cases it would have sent to the queue, before the analysts find out in person. And tell them what will change. It's one of the 18 guidelines of Amershi, Weld et al. for systems like this one [-@Amershi2019HAI, table 1].
 
 ## Ways to break it {#anti-patterns-worth-naming}
 
@@ -483,11 +493,11 @@ The pattern has many parts, so it has many ways to fail. @tbl-breaks has the one
 | The analysts accept 99% of what the system says | They stopped looking, or the gray zone is in the wrong place | Hide the score in a part of the cases and measure their answers |
 | Half of the code moves data between two tools | Every change is expensive, and nobody knows who uses each table. Sculley et al. call it glue code and pipeline jungles [-@Sculley2015, p. 5] | Put the data contract in the middle, and delete what nobody reads |
 
-: Common failures of the pattern. {#tbl-breaks tbl-colwidths="[32,34,34]"}
+: Common failures of the pattern. {#tbl-breaks .wide tbl-colwidths="[30,35,35]"}
 
 ## Why write it down {#why-this-matters-for-a-new-but-important-field}
 
-People in this field have a rule of three: a pattern is something that you found in three systems, instead of something that you imagined [@Heiland2023, p. 193]. The catalogs of patterns for systems with ML are still thin. In the one of Heiland et al., 51 of the 70 patterns have only one or two mentions [-@Heiland2023]. This is why we spent so many pages on who uses ours and where it comes from.
+People in this field have a rule of three. Before you call something a pattern, you have to find it in three systems [@Heiland2023, p. 193]. The catalogs of patterns for systems with ML are still thin. In the one of Heiland et al., 51 of the 70 patterns have only one or two mentions [-@Heiland2023]. This is why we spent so many pages on who uses ours and where it comes from.
 
 There's also a reason of geography. A review of 104 articles about financial fraud found few publications from Latin America [@HernandezAros2024, p. 1]. We work here, and our customers, banks and laws have their own details. A case of a customer in Lima, an experiment with analysts in Santiago or the first complaint under the article 8 bis would teach something that the papers don't have yet.
 
@@ -499,7 +509,7 @@ You don't need to build everything to start. This plan uses data that you alread
 - [ ] On Tuesday, watch an analyst work on ten cases, with a clock. Write how long each one takes and which screens she opens. Multiply to get the places of a day.
 - [ ] On Wednesday, calculate the gray zone. Then take the payments of last month and count how many fall in it. If there are more cases than places, raise the price of the review until they fit.
 - [ ] On Thursday, open the record of an old review and look for the outcome, the reason and the version of the model. Add the fields that are missing.
-- [ ] On Friday, turn off the model in the test environment. Write what the system did, and what you would like it to do.
+- [ ] On Friday, turn off the model in the test environment. Write what the system did, and what it should do.
 
 | | Our company | Yours |
 |:---------------------------------------|:------------:|:------------:|
@@ -514,7 +524,7 @@ You don't need to build everything to start. This plan uses data that you alread
 | The gray zone starts at | 3.8% | |
 | The gray zone ends at | 57% | |
 
-: A page for your numbers. {#tbl-yours tbl-colwidths="[56,22,22]"}
+: A page for your numbers. {#tbl-yours tbl-colwidths="[58,21,21]"}
 
 ## Open questions {#open-questions}
 
@@ -526,7 +536,7 @@ It isn't clear how to measure an analyst in a zone where nobody knows the truth.
 
 An attacker can also study the queue. In network security, some of them choose attacks that produce alerts of low priority, because those wait the longest [@Ghadermazi2024, p. 19:4]. In fraud, the same person could send hundreds of cheap payments that fall in the gray zone, and the analysts would be busy when the expensive one arrives. A limit of cases per card or per phone is a start, and we haven't found anybody who measured it.
 
-And there's the question of the sample of blocks. To learn if a block was right, sometimes you have to let the payment pass. It's cheap for a coffee, and we wouldn't do it with the savings of a grandmother. Each company has to write where that line is.
+![](figures/spot-grandmother.svg){.spot}And there's the question of the sample of blocks. To learn if a block was right, sometimes you have to let the payment pass. It's cheap for a coffee, and we wouldn't do it with the savings of a grandmother. Each company has to write where that line is.
 
 ## Monday again {#conclusion}
 
@@ -534,7 +544,7 @@ It's Monday, and twenty cases arrived during the night. Fifteen of them already 
 
 After lunch she opens the sample. One of the blocks of Friday was a good customer, a man who bought nine identical lamps because he was opening a restaurant. She calls him to say sorry, unblocks his card, and marks the reason. Next month the model will know something about restaurants.
 
-There's a new case on her screen, and nobody has seen anything like it. The model says 1%. She smiles and opens it.
+There's a new case on her screen, and nobody has seen anything like it. The model says 1%. She smiles and opens it.[]{.end}
 
 ## Contact {#contact .unnumbered}
 
@@ -542,6 +552,10 @@ I'd be glad to hear from you, above all if you run a review queue and something 
 
 - LinkedIn: [José Pablo Barrantes](https://www.linkedin.com/in/jose-barrantes/)
 - BlueSky: [doggofan77.bsky.social](https://bsky.app/profile/doggofan77.bsky.social)
+
+## Credits {#credits .unnumbered}
+
+The people of the figures are drawings by Takashi Mifune, the author of [Irasutoya](https://www.irasutoya.com/), who keeps their copyright. The icons are from [Tabler](https://tabler.io/icons) and the logos of the companies from [Simple Icons](https://simpleicons.org/). Each logo belongs to its company, and we use it to say who we are talking about. The letters are Fraunces, Literata, Work Sans and JetBrains Mono. We wrote the article with [Quarto](https://quarto.org/), [Typst](https://typst.app/) makes the PDF, and some files of Python draw the figures. All of it is in the [repository](https://github.com/jospablo777/fraud_ml_design_pattern), with the scripts of our numbers.
 
 ## References {#references .unnumbered}
 
