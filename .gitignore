@@ -69,3 +69,4 @@ do_not_commit/
 
 # ── The figures: quarto render draws them again ──
 /communication/Quarto/figures/
+/communication/Quarto/technical_article.typ

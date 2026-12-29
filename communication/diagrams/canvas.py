@@ -137,8 +137,9 @@ def artwork(folder, name):
 
 @cache
 def embedded(name):
-    """Returns an image of irasutoya/ as text, which is the way to store it inside of an SVG."""
-    data = (HERE / "irasutoya" / f"{name}.webp").read_bytes()
+    """Returns an image as text, which is the way to store it inside of an SVG."""
+    folder = "logos" if name == "nerdearla" else "irasutoya"
+    data = (HERE / folder / f"{name}.webp").read_bytes()
     return f"data:image/webp;base64,{b64encode(data).decode()}"
 
 

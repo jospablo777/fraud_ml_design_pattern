@@ -5,8 +5,9 @@ image for social networks and the icon of the tab.
 They use the shapes of the logo of Nerdearla, because the article comes from a talk there.
 """
 
+import segno
 from canvas import along, figure
-from parts import payments
+from parts import chevrons, part, payments
 
 NIGHT = "#121317"  # The background of the cover, the same in both modes
 LOOP = 130  # The radius of the corners of the loop
@@ -79,6 +80,69 @@ def hero(c):
         analysts(c, 630, 630)
 
 
+@figure(
+    "short-path",
+    1000,
+    290,
+    "The pattern and the colors of its parts",
+    """The path of a payment, as a line with stations. The rules (pink) have what we already know, the model
+    (teal) says how probable a fraud is, and the policy (purple) decides what we do. From there, three lines
+    leave: block (red), approve (green), and the analysts (amber), who find out what is behind the case. The
+    line of the analysts returns to the beginning.""",
+    phone=(400, 560),
+)
+def short_path(c):
+    parts = (
+        ("rules", "Rules", "What we know"),
+        ("model", "Model", "How probable is it?"),
+        ("policy", "Policy", "What do we do?"),
+    )
+    exits = (("block", "Block", "The clear frauds"), ("approve", "Approve", "Almost everybody"))
+    analysts_part = ("analysts", "Analysts", "What is behind this case?")
+    if c.phone:
+        x, right = 46, 354
+        loop = ((x, 300), (x, 510), (right, 510), (right, 60), (x, 60))
+        c.track(*loop, color="analysts line", width=62, line=7, corner=44)
+        for (role, _, _), y in zip(exits, (430, 350), strict=True):
+            c.track((x, 250), (x, y), (292, y), color=f"{role} line", width=62, line=7, corner=44)
+        c.track((x, 240), (x, 300), color="policy line", width=62, line=7)
+        c.track((x, 150), (x, 240), color="model line", width=62, line=7)
+        c.track((x, 60), (x, 150), color="rules line", width=62, line=7)
+        c.pivot(x, 300, "policy", 22, "page")
+        for (role, name, question), y in zip(parts, (60, 150, 240), strict=True):
+            part(c, x, y, role, 46)
+            c.text(90, y - 1, name, 18, 700, "ink", "start")
+            c.text(90, y + 20, question, 15, 500, "soft", "start")
+        for (role, name, question), y in zip((*exits, analysts_part), (430, 350, 510), strict=True):
+            part(c, 264 if role != "analysts" else 300, y, role, 46)
+            c.text(84, y - 2, name, 18, 700, "ink", "start")
+            c.text(84, y + 18, question, 14.5, 500, "soft", "start")
+        chevrons(c, ((right, 510), (right, 60)), (130, 220, 310), "analysts line", 20, 44)
+        return
+    y, top, bottom, first, cross, line = 145, 51, 239, 45, 742, 8
+    c.track((cross, y), (cross, bottom), (first, bottom), (first, y), color="analysts line", width=72, line=line, corner=52)
+    c.track((cross, y), (cross, top), (955, top), color="block line", width=72, line=line, corner=52)
+    c.track((cross, y), (955, y), color="approve line", width=72, line=line)
+    places = (first, 280, 540)
+    c.track((places[2], y), (cross, y), color="policy line", width=72, line=line)
+    c.track((places[1], y), (places[2], y), color="model line", width=72, line=line)
+    c.track((places[0], y), (places[1], y), color="rules line", width=72, line=line)
+    c.pivot(cross, y, "policy", 26, "page")
+    for (role, name, question), x in zip(parts, places, strict=True):
+        part(c, x, y, role, 54)
+        c.text(x + 47, y - 2, name, 19, 700, "ink", "start")
+        c.text(x + 47, y + 19, question, 14, 500, "soft", "start")
+    for (role, name, question), height in zip(exits, (top, y), strict=True):
+        part(c, 955, height, role, 54)
+        c.text(914, height - 2, name, 19, 700, "ink", "end")
+        c.text(914, height + 19, question, 14, 500, "soft", "end")
+    role, name, question = analysts_part
+    part(c, places[2], bottom, role, 54)
+    c.text(places[2] - 42, bottom - 2, name, 19, 700, "ink", "end")
+    c.text(places[2] - 42, bottom + 19, question, 14, 500, "soft", "end")
+    chevrons(c, ((cross, bottom), (first, bottom)), (90, 455, 510, 565), "analysts line", 20)
+
+
 # The strokes of each number, in a space of 120 by 170: color, points and radius of the corners
 NUMBERS = {
     1: (("block", ((84, 20), (84, 150)), 0), ("analysts", ((84, 20), (38, 60)), 0)),
@@ -132,7 +196,7 @@ def opener(value, people, description):
 opener(1, (("analyst_tired", 236, 150, 196),), "A number one made of tracks, and a tired analyst.")
 opener(2, (("magnifier", 250, 132, 214),), "A number two made of tracks, and an analyst with a magnifying glass.")
 opener(3, (("analyst_side", 236, 136, 206),), "A number three made of tracks, and an analyst who works with numbers.")
-opener(4, (("analyst_blonde", 136, 150, 178), ("analyst_vest", 296, 154, 168)), "A number four made of tracks, and two analysts.")
+opener(4, (("analyst_blonde", 206, 150, 172), ("analyst_vest", 336, 156, 158)), "A number four made of tracks, and two analysts.")
 opener(5, (("detective", 262, 130, 220),), "A number five made of tracks, and a detective.")
 
 
@@ -176,3 +240,24 @@ def spot(name, person, size, title, description, up=0):
 spot("spot-swindler", "swindler", 212, "Somebody who hides", "A man smiles and holds a mask of another face.")
 spot("spot-customer", "customer", 212, "A customer", "A customer buys something with the phone.")
 spot("spot-grandmother", "grandmother", 214, "A grandmother", "A grandmother looks at her phone.")
+
+
+@figure("nerdearla", 361, 460, "Nerdearla", "Logo of Nerdearla", modes=())
+def nerdearla(c):
+    c.picture("nerdearla", 180.5, 230, 460)
+
+
+PAGE = "https://jospablo777.github.io/fraud_ml_design_pattern/"
+
+
+def code(name, address, description):
+    """A QR code, for the people who read the PDF in paper."""
+    rows = [list(row) for row in segno.make(address, error="m").matrix]
+
+    @figure(name, len(rows), len(rows), "Address of the page", description, modes=())
+    def draw(c):
+        c.path("".join(f"M{x} {y}h1v1h-1z" for y, row in enumerate(rows) for x, dark in enumerate(row) if dark), NIGHT)
+
+
+code("code-page", PAGE, "Code with the address of the page")
+code("code-thresholds", f"{PAGE}technical_article.html#fig-thresholds", "Code with the address of the figure in the page")

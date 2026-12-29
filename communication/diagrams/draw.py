@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["fonttools==4.69.1", "uharfbuzz==0.57.0", "resvg-py==0.6.0"]
+# dependencies = ["fonttools==4.69.1", "uharfbuzz==0.57.0", "resvg-py==0.6.0", "segno==1.6.6"]
 # ///
 """
 Draws all the figures of the article, each one for light mode and for dark mode.
