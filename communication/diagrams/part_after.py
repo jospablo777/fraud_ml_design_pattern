@@ -31,7 +31,7 @@ BALANCES = (
     blocking fewer good customers. The lower threshold, between looking at more cases and a shorter
     queue. How often we change the model, between improving it today and keeping what the analysts know
     about it.""",
-    phone=(400, 1250),
+    phone=(400, 1265),
 )
 def metrics_framework(c):
     if c.phone:
@@ -64,7 +64,7 @@ def balances(c, x, y, width):
     height = 262 if not c.phone else 444
     c.box(x, y, width, height, "card", 18)
     part(c, x + 34, y + 34, "policy", 44)
-    c.text(x + 66, y + 41, "The balances that somebody has to decide", 20 if not c.phone else 16.5, 600, align="start", family="title")
+    c.text(x + 66, y + 41, "The balances that somebody has to decide", 20 if not c.phone else 15.4, 600, align="start", family="title")
     for number, (less, more, what, at) in enumerate(BALANCES):
         if c.phone:
             top = y + 92 + number * 120

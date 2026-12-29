@@ -269,7 +269,7 @@ def queue(c):
 )
 def full_queue(c):
     phone = c.phone
-    sides = (52, 66, 1000, 418) if not phone else (40, 92, 396, 420)
+    sides = (52, 66, 1000, 418) if not phone else (44, 92, 396, 420)
     plot = Plot(c, *sides, (0, 1), (-25, 25))
     x, y, value = plot.x, plot.y, COSTS.value_of_review
     title = "What a review saves" if phone else "What we save when an analyst reviews the case"
@@ -296,15 +296,15 @@ def full_queue(c):
     c.path(f"M{x(0.53):.0f} {y(2.6):.0f}Q{x(0.57):.0f} {y(8):.0f} {x(0.60):.0f} {y(9):.0f}", None, "arrow", 1.8)
     left = x(0.61)
     if phone:
-        c.lines(left - 4, y(12.4), ["83 cases without", "a place: the", "policy closes them"], 14, 1.25, align="start", color="soft")
+        c.lines(left - 4, y(15), ["83 cases without", "a place: the", "policy closes them"], 14, 1.25, align="start", color="soft")
     else:
         c.text(left, y(9) + 2, "83 cases without a place, at the two ends", 15.5, 600, align="start")
         c.text(left, y(9) + 22, "The policy closes them alone, and it loses little", 15, 500, "soft", "start")
     at = 0.95
     c.circle(x(at), y(value(at)), 6, "page", "ink", 3)
     if phone:
-        c.lines(x(0.73), y(-19), ["With the highest", "scores first, she", "starts here"], 14, 1.25, align="end", color="soft")
-        c.line(x(0.76), y(-22), x(at) - 12, y(value(at)), "arrow", 1.6)
+        c.lines(x(0.73), y(-15), ["With the highest", "scores first, she", "starts here"], 14, 1.25, align="end", color="soft")
+        c.line(x(0.75), y(-18.4), x(at) - 11, y(value(at)) - 4, "arrow", 1.6)
     else:
         c.text(x(0.865), y(value(at)) - 3, "If she takes the highest scores first, she starts here", 15.5, 600, align="end")
         c.text(x(0.865), y(value(at)) + 18, "She only confirms the block, and each review loses $22", 15, 500, "soft", "end")

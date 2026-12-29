@@ -46,6 +46,8 @@ a:hover { text-decoration: underline; text-underline-offset: 0.18em; }
 :focus-visible { outline: 3px solid $analysts-line; outline-offset: 3px; border-radius: 4px; }
 
 :root { --gap: 0px; --margin: 0px; --side: clamp(1.1rem, 5vw, 2.5rem); }
+// The boxes to mark and the scroll bars belong to the browser, and this tells it which colors to use
+:root { color-scheme: light; @if (lightness($page) < 50%) { color-scheme: dark; } }
 
 body #quarto-content.quarto-container {
   display: grid; margin: 0; padding: 0; column-gap: 0; grid-template-rows: auto;
@@ -209,17 +211,23 @@ math[display="block"] { margin: 1.7rem 0; font-size: 1.18em; overflow-x: auto; o
 /* The opening of a part */
 main > section.part { margin-top: 5.5rem; }
 main > section.part > h1 {
-  margin: 0; padding: 3.4rem 46% 0 3rem; border-radius: 18px 18px 0 0; background: $cover; color: $on-night;
+  margin: 0; padding: 3.4rem 46% 0.5rem 3rem; border-radius: 18px 18px 0 0; background: $cover; color: $on-night;
   font-size: clamp(2.3rem, 1.5rem + 3vw, 3.5rem); font-weight: 500; line-height: 1.04; letter-spacing: -0.022em;
   > * { position: relative; z-index: 1; }
 }
 main > section.part > .standfirst {
-  position: relative; margin: 0 0 2.6rem; padding: 0.9rem 3rem 3.2rem; border-radius: 0 0 18px 18px; background: $cover; color: $on-night-soft;
+  // It goes up one pixel to touch the title. Without it, paper shows a white line between the two
+  position: relative; margin: -1px 0 2.6rem; padding: 0.4rem 3rem 3.2rem; border-radius: 0 0 18px 18px; background: $cover; color: $on-night-soft;
   font-size: 1.06rem; line-height: 1.5;
   p { max-width: 23rem; margin: 0; }
   .part-number { position: absolute; right: 0.6rem; bottom: 0; width: min(29rem, 56%); height: auto; max-width: none; }
 }
 main > section.part > .standfirst + section > h2 { margin-top: 0; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  // Here the opening is as wide as the text, so the drawing would cover the last words
+  main > section.part > h1 { padding-right: 36%; font-size: 2.6rem; }
+  main > section.part > .standfirst { p { max-width: 18.4rem; } .part-number { width: 48%; } }
+}
 @if (lightness($page) < 50%) {
   /* The page is almost as dark as the opening */
   main > section.part > h1 { border: 1px solid $edge; border-bottom: 0; }
@@ -244,7 +252,7 @@ main > section.part > .standfirst + section > h2 { margin-top: 0; }
 
 @media (min-width: 1024px) {
   .number {
-    display: block; font: 400 0.8rem/1.45 $letters; color: $soft;
+    display: block; margin-bottom: 1.4rem; font: 400 0.8rem/1.45 $letters; color: $soft;
     p { margin: 0; }
     p::before {
       content: ""; display: block; width: 3.6rem; height: 0.72rem; margin-bottom: 0.55rem;
@@ -314,12 +322,22 @@ main div.sourceCode pre.sourceCode { margin: 0; padding: 1.15rem 1.4rem; color: 
 main div.sourceCode pre.sourceCode code { color: inherit; }
 .code-copy-button { color: $on-night-soft; }
 
-/* The plan of the week */
-ul.task-list {
+/* The plan of the week. Quarto writes its own style of the boxes in the page, and "main" makes ours win */
+main ul.task-list {
   padding: 0; list-style: none;
   li { margin-bottom: 0.9rem; }
-  label { display: grid; grid-template-columns: auto 1fr; gap: 0.85rem; }
-  input[type="checkbox"] { width: 1.2rem; height: 1.2rem; margin: 0.26em 0 0; accent-color: $analysts-line; }
+  // The box goes out of the line with a position. With a grid, each formula of the sentence would be
+  // another cell, and the sentence would break into pieces
+  label { display: block; position: relative; padding-left: 2.05rem; }
+  li input[type="checkbox"] {
+    position: absolute;
+    left: 0;
+    top: 0.26em;
+    width: 1.2rem;
+    height: 1.2rem;
+    margin: 0;
+    accent-color: $analysts-line;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------------------
@@ -475,7 +493,7 @@ ul.task-list {
 body #quarto-content > .closing {
   position: relative; z-index: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 6rem;
   margin-top: 2rem; padding: 2.4rem var(--side); background: $cover; color: $on-night-soft; font: 400 0.9rem/1.55 $letters;
-  h2 { margin: 0 0 0.7rem; font-size: 2.1rem; font-weight: 500; color: $on-night; }
+  h2 { margin: 0 0 0.7rem; padding: 0; border: 0; font-size: 2.1rem; font-weight: 500; color: $on-night; }
   p { max-width: 26rem; margin: 0 0 0.9rem; }
   a { color: $amber; font-weight: 600; }
   img { width: 22rem; max-width: 100%; height: auto; }
@@ -488,6 +506,7 @@ body #quarto-content > .closing {
 @media (max-width: 767px) {
   html { font-size: 106.25%; }
   .on-phone { display: block !important; }
+  math[display="block"] { font-size: 0.94em; } // The two thresholds have to fit in 360 pixels
   .on-computer { display: none !important; }
   main > section.part { margin-top: 4rem; }
   main > section.part > h1, main > section.part > .standfirst { margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); border-radius: 0; }
@@ -512,6 +531,16 @@ body #quarto-content > .closing {
     td:nth-child(n + 3) { margin-top: 0.6rem; }
   }
   main .wide:not(#tbl-companies) > figure .cell-title { display: block; font-size: 0.76rem; color: $soft; }
+}
+
+/* ------------------------------------------------------------------------------------------------------
+   Paper. The PDF is the version for it, but some readers will print the page
+   ------------------------------------------------------------------------------------------------------ */
+
+@media print {
+  .closing, .quarto-color-scheme-toggle { display: none !important; }
+  main :is(h1, h2), main figcaption.quarto-float-caption-top { break-after: avoid; }
+  main :is(.note, .pull-quote, .quarto-figure:not(.quarto-float-tbl), tr, li) { break-inside: avoid; }
 }
 
 @media (prefers-reduced-motion: reduce) {

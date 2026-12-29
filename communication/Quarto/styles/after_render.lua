@@ -1,8 +1,8 @@
 -- Quarto runs this script after each render, because _quarto.yml says so.
 --
 -- It takes out of the page the font of icons that Quarto adds: 2,000 icons, and the browser has to read their
--- list (99 KB) before it draws anything. We only need three, and they are in common.scss. It also puts the name
--- of each figure ("Figure 1") in its own element, so the style sheet can show it like the PDF does.
+-- list (99 KB) before it draws anything. We only need a moon and a sun, and they are in common.scss. It also
+-- puts the name of each figure ("Figure 1") in its own element, so the style sheet can show it like the PDF does.
 
 local function read(path)
   local file = assert(io.open(path, "rb"), "We didn't find " .. path)
