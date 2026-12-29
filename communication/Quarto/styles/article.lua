@@ -328,10 +328,12 @@ local function openings(doc)
       end
       local standfirst = doc.blocks[i + 1]
       assert(standfirst.t == "Div" and standfirst.classes:includes("standfirst"), "A part needs its standfirst")
+      local path = "figures/part-" .. part .. ".svg"
       if typst then
-        result:extend(call("opening(" .. part .. ")", {block}, standfirst.content))
+        local arguments = part .. ", " .. quoted(read_drawing(path).description)
+        result:extend(call("opening(" .. arguments .. ")", {block}, standfirst.content))
       else
-        local image = pandoc.Image({}, "figures/part-" .. part .. ".svg", "", {class = "part-number"})
+        local image = pandoc.Image({}, path, "", {class = "part-number"})
         standfirst.content:insert(1, pandoc.Plain({image}))
         result:insert(block)
         result:insert(standfirst)

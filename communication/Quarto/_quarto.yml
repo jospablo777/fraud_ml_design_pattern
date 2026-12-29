@@ -8,6 +8,7 @@ project:
     - /interactive/*.js
     - /figures/person-*.svg # interactive/cases.js shows them, and Quarto only looks for images in the text
     - /figures/card.png
+  pre-render: uv run ../diagrams/draw.py
   post-render: styles/after_render.lua
 
 website:

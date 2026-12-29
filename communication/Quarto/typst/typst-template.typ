@@ -134,7 +134,7 @@
   }
   if start < 297mm - bottom-space { rooms.push((start, 297mm - bottom-space)) }
   let result = share(notes, rooms)
-  // When there's no space, check_pdf.py finds the notes that are over something
+  // Without enough space, a note stays next to its line and over the previous one. compare.py finds them
   if result == none { notes.map(n => n.y) } else { result.places }
 }
 
@@ -213,8 +213,9 @@
     place(dy: 1mm, tube((1mm, 0mm), (13mm, 0mm), width: 1.8pt))
     payment(1mm, 1mm, 2.6mm, color: amber)
   })
-  block(below: 2.4mm, titled(27pt, weight: 460, value))
-  block(width: 42mm, text(font: sans, size: 7.7pt, fill: soft, hyphenate: false, body))
+  // With two paragraphs, a screen reader stops between the number and the sentence of the text
+  block(below: 2.4mm, par(titled(27pt, weight: 460, value)))
+  block(width: 42mm, par(text(font: sans, size: 7.7pt, fill: soft, hyphenate: false, body)))
 })
 
 // ---------------------------------------------------------------------------------------------------------
@@ -234,7 +235,8 @@
   text(font: mono, size: 0.84em, raw(body)),
 )
 
-#let logo(path) = box(baseline: 18%, image(path, height: 1.15em))
+// The name of the company is next to its logo, so a screen reader skips the drawing
+#let logo(path) = box(baseline: 18%, pdf.artifact(image(path, height: 1.15em)))
 
 #let pull-quote(quote, who) = block(above: 9mm, below: 9mm, width: 100%, breakable: false, {
   set par(justify: false, first-line-indent: 0pt)
@@ -405,14 +407,14 @@
 // The parts
 // ---------------------------------------------------------------------------------------------------------
 
-#let opening(number, title, standfirst) = {
+#let opening(number, alt, title, standfirst) = {
   [#metadata(number)<opening>]
   block(above: 12mm, below: 10mm, breakable: false, sticky: true, wall(context {
     let first = here().position().y < top-space + 2mm
     pad(left: -left-space, right: -(gutter + notes-width + 20mm), block(
       width: 210mm, height: 78mm, fill: night, outset: (top: if first { top-space } else { 0mm }), {
         place(bottom + right, dx: -6mm, image(
-          "figures/part-" + str(number) + ".svg", width: 126mm, alt: "Part " + str(number),
+          "figures/part-" + str(number) + ".svg", width: 126mm, alt: alt,
         ))
         place(left + horizon, dx: left-space, block(width: 84mm, {
           set par(justify: false, first-line-indent: 0pt)
