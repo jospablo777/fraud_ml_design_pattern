@@ -1,6 +1,25 @@
 project:
   type: website
   output-dir: ../../docs
+  render:
+    - technical_article.qmd
 
 website:
   title: "Designing fraud-prevention systems that keep analysts in the loop"
+
+filters:
+  - styles/article.lua
+
+format:
+  html:
+    toc: true
+  typst:
+    papersize: a4
+    citeproc: true
+    keep-typ: true
+    font-paths:
+      - fonts
+    template-partials:
+      - typst/page.typ
+      - typst/typst-show.typ
+      - typst/typst-template.typ
