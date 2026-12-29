@@ -4,12 +4,12 @@ A fraud team has rules, a model and some analysts, and each of the three fails i
 
 This repository has a design pattern that joins them. Its long name is ML-enabled human-in-the-loop triage: ML is machine learning, and a triage sorts the cases by the attention that they need. The rules take the explicit cases, the model gives a score to the rest, and a policy turns each score into an action. The analysts review the cases in the middle, where their time pays for itself, and their answers go back to the other parts.
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark) and (max-width: 599px)" srcset="docs/figures/short-path-phone-dark.svg">
   <source media="(max-width: 599px)" srcset="docs/figures/short-path-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/short-path-dark.svg">
   <img src="docs/figures/short-path-light.svg" alt="The path of a payment, as a line with stations. The rules (pink) have what we already know, the model (teal) says how probable a fraud is, and the policy (purple) decides what we do. From there, three lines leave: block (red), approve (green), and the analysts (amber), who find out what is behind the case. The line of the analysts returns to the beginning.">
-</picture>
+</picture></p>
 
 We wrote it for people who work in fraud, risk, data science and software architecture. You can use it in three ways:
 
@@ -24,12 +24,12 @@ We wrote it for people who work in fraud, risk, data science and software archit
 
 On Monday morning, twenty cases wait for a team of three analysts, and each one takes an hour. When the day ends, two of them are still there. A model answers the twenty in less than a minute, but it doubts in five. One of those is a payment from a hotel in Lima at three in the morning. The model says 40%, and nobody knows what to do with that number. With the pattern, the model closes the fifteen clear cases and the analysts spend five hours on the others, so they finish before lunch.
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark) and (max-width: 599px)" srcset="docs/figures/twenty-cases-phone-dark.svg">
   <source media="(max-width: 599px)" srcset="docs/figures/twenty-cases-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/twenty-cases-dark.svg">
   <img src="docs/figures/twenty-cases-light.svg" alt="Three rows. By hand: the day of the team has 18 places of one hour, the twenty cases fill all of them, and two cases wait until Tuesday. The model alone: it answers the twenty cases in less than a minute, 10 clear customers, 5 clear frauds and 5 answers that nobody trusts, and the day of the analysts is empty. The pattern: the model closes the 15 clear cases, and the other 5 take 5 of the 18 hours of the analysts. The numbers are invented.">
-</picture>
+</picture></p>
 
 The idea fits in one paragraph, and the work is in its details. The article has a section for each one:
 
@@ -49,12 +49,12 @@ The idea fits in one paragraph, and the work is in its details. The article has 
 
 Each decision has a price. In our example, approving a fraud costs $200, blocking a good customer costs $40, and ten minutes of an analyst cost $5. When a fraud is very improbable, the cheapest action is to approve. When it's almost sure, it's to block. Between the two there's a zone where asking a person costs less than guessing:
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark) and (max-width: 599px)" srcset="docs/figures/thresholds-phone-dark.svg">
   <source media="(max-width: 599px)" srcset="docs/figures/thresholds-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/thresholds-dark.svg">
   <img src="docs/figures/thresholds-light.svg" alt="A chart with the probability of fraud from 0 to 100% and the cost from 0 to 50 dollars. The line of approving starts at 0 and grows fast, 2 dollars for each point. The line of blocking falls from 40 dollars to 0. The line of asking an analyst goes from 7 dollars to 25. Approving is the cheapest action under 3.8%, asking an analyst between 3.8% and 57%, and blocking over 57%. The space between the lines, in the middle, is what the review saves, and it's largest at 16.7%. The numbers are invented.">
-</picture>
+</picture></p>
 
 The file [`policy.py`](pattern/policy.py) finds the two ends of that zone. It needs Python 3.12 or newer, and no packages. Our analysts make mistakes too (they approve 10% of the frauds and block 5% of the good customers), so we include them. Try it in the folder `pattern`:
 
@@ -74,12 +74,12 @@ The formula needs a score that is a real probability, and many models return a n
 
 We compared five ways of working with the same day of 20,000 payments and 20 frauds. The model alone costs $2,397. The pattern costs $1,842 with the time of the analysts included, which is 23% less.
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark) and (max-width: 599px)" srcset="docs/figures/comparison-phone-dark.svg">
   <source media="(max-width: 599px)" srcset="docs/figures/comparison-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/comparison-dark.svg">
   <img src="docs/figures/comparison-light.svg" alt="Five bars. Approve everything: 4,000 dollars, with 4,000 of frauds, 0 of good customers that we blocked and 0 of reviews. Only the rules: 3,199 dollars, with 2,400 of frauds, 799 of good customers that we blocked and 0 of reviews. Only the model: 2,397 dollars, with 1,944 of frauds, 453 of good customers that we blocked and 0 of reviews. The pattern: 1,842 dollars, with 1,362 of frauds, 162 of good customers that we blocked and 318 of reviews. The pattern, with weak reviews: 2,394 dollars, with 1,939 of frauds, 438 of good customers that we blocked and 18 of reviews. The numbers are invented.">
-</picture>
+</picture></p>
 
 The last bar has the same model and the same queue, with analysts who recognize 36% of the frauds, like the ones of [an experiment with real payments](https://arxiv.org/abs/2101.08758). There the pattern saves three dollars, so measure your team before you build the queue. The company is invented, and all its numbers are in [`example.py`](pattern/example.py). Change them for yours.
 
