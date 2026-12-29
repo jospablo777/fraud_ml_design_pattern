@@ -151,6 +151,9 @@ class Canvas:
         self.shapes = []
         self.letters = {}
         self.pictures = set()
+        self.words = []  # The place of each text: left, right, top and bottom
+        self.rules = []
+        self.depth = 0
 
     def color(self, name):
         if name is None:
@@ -174,7 +177,9 @@ class Canvas:
             self.add(f'<clipPath id="{shape}"><path d="{clip}"/></clipPath>')
             extra += f' clip-path="url(#{shape})"'
         self.add(f'<g transform="translate({x:g} {y:g}) scale({scale:g}){spin}"{extra}>')
+        self.depth += 1
         yield
+        self.depth -= 1
         self.add("</g>")
 
     def _paint(self, fill, stroke, line, dash=None):
@@ -206,6 +211,27 @@ class Canvas:
     def line(self, x1, y1, x2, y2, stroke="grid", line=1.5, dash=None):
         self.path(f"M{x1:g} {y1:g}L{x2:g} {y2:g}", None, stroke, line, dash)
 
+    def rule(self, y, left, right, color="grid", line=1.4):
+        """
+        Draws a line of the grid of a chart. It stops before each text that is in its way, and we don't know
+        where the texts are until the figure is complete. So here we only keep its place among the shapes.
+        """
+        self.rules.append((len(self.shapes), y, left, right, color, line))
+        self.add("")
+
+    def _draw_rules(self):
+        for place, y, left, right, color, line in self.rules:
+            commands, start = "", left
+            for first, last, top, bottom in sorted(self.words):
+                if not top - 4 < y < bottom + 4 or last < start or first > right:
+                    continue
+                if first - 8 > start:
+                    commands += f"M{start:.1f} {y:.1f}H{first - 8:.1f}"
+                start = last + 8
+            if start < right:
+                commands += f"M{start:.1f} {y:.1f}H{right:.1f}"
+            self.shapes[place] = f'<path d="{commands}" {self._paint(None, color, line)}/>'
+
     # Text
 
     def text(self, x, y, text, size=17, weight=500, color="ink", align="middle", family="sans"):
@@ -213,6 +239,8 @@ class Canvas:
         letters, width = shape(text, family, weight)
         scale = size / face(family).upem
         x -= {"start": 0, "middle": width / 2, "end": width}[align] * scale
+        if not self.depth:
+            self.words.append((x, x + width * scale, y - 0.7 * size, y + 0.2 * size))
         uses = []
         for letter, position in letters:
             path = outline(letter, family, weight)
@@ -340,6 +368,7 @@ class Canvas:
         self.circle(x, y, size / 6, hole)
 
     def svg(self):
+        self._draw_rules()
         # The letters and the pictures go in the file once, and each use refers to them
         shared = "".join(f'<path id="{name}" d="{d}"/>' for name, d in self.letters.items())
         for name in sorted(self.pictures):

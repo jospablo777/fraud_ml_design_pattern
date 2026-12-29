@@ -58,7 +58,7 @@ class Plot:
     def grid(self, values, text):
         for value in values:
             y = self.y(value)
-            self.c.line(self.left, y, self.right, y, "grid", 1.4)
+            self.c.rule(y, self.left, self.right)
             self.c.text(self.left - 10, y + 5, text(value), 14.5, 500, "soft", "end")
 
     def ticks(self, values, text, y=None):
@@ -137,16 +137,17 @@ def thresholds(c):
         return
     c.text(0, 24, "Average cost of a payment", 16, 600, align="start")
     c.text(x(top) + 12, 48, "Approve", 17, 700, "approve text", "start")
-    c.text(x(top) + 84, 48, "p · L", 15, 500, "soft", "start")
+    c.text(x(top) + 22 + width_of("Approve", 17, 700), 48, "p · L", 15, 500, "soft", "start")
     c.text(x(0.42), y(COSTS.block(0.42)) - 16, "Block", 17, 700, "block text", "start")
-    c.text(x(0.42) + 56, y(COSTS.block(0.42)) - 16, "(1 − p) · F", 15, 500, "soft", "start")
-    c.text(x(0.99), y(COSTS.ask_analyst(1)) - 36, "Ask an analyst", 17, 700, "analysts text", "end")
+    c.text(x(0.42) + 10 + width_of("Block", 17, 700), y(COSTS.block(0.42)) - 16, "(1 − p) · F", 15, 500, "soft", "start")
     c.text(x(0.99), y(COSTS.ask_analyst(1)) - 15, "R, and the cost of her errors", 15, 500, "soft", "end")
+    left = x(0.99) - width_of("R, and the cost of her errors", 15) - 10
+    c.text(left, y(COSTS.ask_analyst(1)) - 15, "Ask an analyst", 17, 700, "analysts text", "end")
     c.lines(x(0.232), y(18), ["What the", "review saves"], 15.5, 1.3, weight=600)
     peak = COSTS.without_analyst(CUT)
     c.circle(x(CUT), y(peak), 5, "ink")
-    c.path(f"M{x(CUT) + 8:.0f} {y(peak) - 3:.0f}Q{x(CUT) + 60:.0f} {y(peak) - 26:.0f} {x(0.30):.0f} {y(39.5):.0f}", None, "arrow", 1.8)
-    c.text(x(0.305), y(39.5) + 1, f"Without analysts, the only threshold: {percent(CUT)}", 15, 500, "soft", "start")
+    c.path(f"M{x(CUT) + 9:.0f} {y(peak) - 2:.0f}Q{x(0.24):.0f} {y(35.4):.0f} {x(0.295):.0f} {y(35):.0f}", None, "arrow", 1.8)
+    c.text(x(0.305), y(35) + 5, f"Without analysts, the only threshold: {percent(CUT)}", 15, 500, "soft", "start")
 
     c.icon("user-search", x(0.245), track, 24, "on role", 2)
     c.text(x(0.245) + 20, track + 6, "ask an analyst", 16.5, 700, "on role", "start")
@@ -196,7 +197,12 @@ def band_changes(c):
         c.box(x1, y - 13, x2 - x1, 26, "analysts", 8 if x2 - x1 > 20 else 5)
         narrow = x2 - x1 < 60
         c.text(max(x1 - 7, left) if low > 0.09 else x1, y - 18 if low <= 0.09 or narrow else y + 5, percent(low), 14.5, 700, align="end" if low > 0.09 and not narrow else ("end" if narrow else "start"))
-        c.text(x2 + 7 if not narrow else x2, y + 5 if not narrow else y - 18, percent(high), 14.5, 700, align="start")
+        # The upper number goes at the right of its bar, or over it when it doesn't fit in the track
+        inside = x2 + 14 + width_of(percent(high), 14.5, 700) < right
+        if narrow or not inside:
+            c.text(x2, y - 18, percent(high), 14.5, 700, align="start" if narrow else "end")
+        else:
+            c.text(x2 + 7, y + 5, percent(high), 14.5, 700, align="start")
     bottom = first + (len(CHANGES) - 1) * gap + 34
     for value in (0, 0.25, 0.5, 0.75, 1):
         c.line(plot.x(value), bottom, plot.x(value), bottom + 6, "arrow", 1.6)
@@ -237,10 +243,9 @@ def queue(c):
         px, py = x(load), y(wait(load))
         c.circle(px, py, 8, "page", "analysts line", 4)
         if more:
-            left = px - (40 if not phone else 74)
-            c.text(left, py - 54, words, 16, 700, align="start")
-            c.text(left, py - 35, note, 14.5, 500, "soft", "start")
-            c.text(left, py - 17, more, 14.5, 500, "soft", "start")
+            c.text(px - 6, py - 54, words, 16, 700, align="end")
+            c.text(px - 6, py - 35, note, 14.5, 500, "soft", "end")
+            c.text(px - 6, py - 17, more, 14.5, 500, "soft", "end")
         else:
             up = 26 if load == 0.80 else 1
             c.text(px - 15, py - up, words, 16, 700, align="end")
@@ -275,7 +280,7 @@ def full_queue(c):
     title = "What a review saves" if phone else "What we save when an analyst reviews the case"
     c.text(0, 24, title, 16, 600, align="start")
     for amount in (-20, -10, 0, 10, 20):
-        c.line(plot.left, y(amount), plot.right, y(amount), "grid" if amount else "arrow", 1.4 if amount else 2)
+        c.rule(y(amount), plot.left, plot.right, *(("grid", 1.4) if amount else ("arrow", 2)))
         c.text(plot.left - 10, y(amount) + 5, f"-${-amount}" if amount < 0 else f"${amount}", 14.5, 500, "soft", "end")
     low, high = SALE_BAND
     for start, end, color in ((LOW, HIGH, "analysts soft"), (low, high, "analysts")):

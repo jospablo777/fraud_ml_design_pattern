@@ -276,7 +276,7 @@ def reference_architecture(c):
     c.track((a, y), (b, y), color="model line", width=wide, line=line)
     c.track((-60, y), (a, y), color="rules line", width=wide, line=line)
     payments(c, ((-60, y), (a, y)), (84, 114, 166, 196), "ink", 20)
-    payments(c, ((a, y), (b, y)), (56, 84, 116), "ink", 20)
+    payments(c, ((a, y), (b, y)), (52, 80, 108), "ink", 20)
     payments(c, ((b, y), (p, y)), (54, 104), "ink", 20)
     payments(c, ((p, y), (1060, y)), (58, 86, 130, 176, 206, 262), "approve line", 20)
     payments(c, ((p, y), (p, 50), (1060, 50)), (62, 206), "block line", 20, 48)
@@ -298,8 +298,8 @@ def reference_architecture(c):
     c.text(747, 468, "The desk", 18, 700)
     c.arrow((1000, 388), (892, 388), color="analysts line", line=3)
     c.paragraph(900, 414, ["Cases from a", "bank, the", "police or a", "customer"], 14.5, 1.3, color="soft")
-    c.arrow((690, y + 28), (690, 304), color="analysts line", line=2.6, dash="1 8")
-    c.box(612, 218, 156, 46, "page", 0)
+    c.line(690, y + 34, 690, 210, "analysts line", 2.6, "1 8")
+    c.arrow((690, 268), (690, 304), color="analysts line", line=2.6, dash="1 8")
     c.lines(690, 241, ["A random sample of", "the automatic ones"], 14.5, 1.3, color="soft")
 
     # The record
@@ -320,10 +320,10 @@ def reference_architecture(c):
 
     step(c, 38, 86, 1, 28)
     c.paragraph(60, 81, ["A payment", "arrives"], 15.5, 1.25, weight=600)
-    for number, x, name in ((2, a, "Rules"), (3, b, "Model"), (4, p - 72, "Policy")):
-        left = x - (width_of(name, 18, 700) + 36) / 2
-        step(c, left + 14, 86, number, 28)
-        c.text(left + 36, 92, name, 18, 700, align="start")
+    # The track of the blocked payments goes up from the policy, so its name is at the left
+    for number, x, name, at, align in ((2, a, "Rules", a, "middle"), (3, b, "Model", b, "middle"), (4, p, "Policy", p - 42, "end")):
+        step(c, x - 27, y - 27, number, 28)
+        c.text(at, 92, name, 18, 700, align=align)
     step(c, 614, 314, 5, 32)
     step(c, 26, 542, 6, 32)
 
