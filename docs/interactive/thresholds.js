@@ -185,7 +185,7 @@ class Thresholds {
     const does = { approve: "we approve it", ask: "we ask an analyst", block: "we block it" }[action];
     const limits = zone
       ? `With these costs we approve under ${percent(zone[0])} and block over ${percent(zone[1])}.`
-      : `With these costs a review never pays for itself. There's only one threshold, ${percent(cutOf(costs))}.`;
+      : `With these costs a review never pays for itself. There’s only one threshold, ${percent(cutOf(costs))}.`;
     const why = action === "ask" ? `The review saves ${amount} on average.` : `A review would cost ${amount} more than it saves.`;
     this.sentence.textContent = `${limits} ${who} has ${percent(p)}, so ${does}. ${why}`;
     // A screen reader would read every step of a slider, so it waits until the reader stops

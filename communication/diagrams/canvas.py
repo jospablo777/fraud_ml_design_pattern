@@ -87,6 +87,8 @@ def shape(text, family, weight):
     Finds the letters of a text and where each of them goes. HarfBuzz, the library that does it in most
     browsers too, takes care of the space between pairs like "To" or "AV".
     """
+    if family != "code":
+        text = text.replace("'", "’")  # The keyboard writes the straight one, and the article has this one
     buffer = uharfbuzz.Buffer()
     buffer.add_str(text)
     buffer.guess_segment_properties()

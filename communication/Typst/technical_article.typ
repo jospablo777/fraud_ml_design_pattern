@@ -880,7 +880,7 @@ The idea isn't ours. Chow studied in 1970 a classifier that can refuse to answer
 ], caption: figure.caption(
 position: bottom, 
 [
-Fifty-six years of the same idea. Each source is in the references.
+Fifty-six years of the same idea. We know the works of Chow and Tortorella from the survey of Hendrickx et al. (#link(<ref-Hendrickx2024>)[2024]), and the rest are in the references.
 ]), 
 kind: "quarto-float-fig", 
 supplement: "Figure", 
@@ -1232,7 +1232,7 @@ There are two more ways to help. If five payments come from the same phone, one 
 <sec-sampling>
 The analysts only see the gray zone, so they only find errors there. In a normal day our policy closes 19,936 payments without them. Among the ones that it approves there are 6 frauds, and they will come back as complaints in some weeks. Among the 7 that it blocks there is 1 good customer, and she won't come back.
 
-A random sample is the way to look at both groups. The question is how large, and for the approvals the answer isn't nice. If you review $n$ payments at random and find no fraud, the real share can still be as high as $3\/n$ \(#link(<ref-Eypasch1995>)[Eypasch et al., 1995]). After 100 clean reviews it can be 3%. To say that it's under 0.5% you need 598 reviews, almost 100 hours of work. In our company the real share is 0.03%, so the sample would find nothing for months.
+A random sample is the way to look at both groups. For the approvals, it would have to be very large. If you review $n$ payments at random and find no fraud, the real share can still be as high as $3\/n$ \(#link(<ref-Eypasch1995>)[Eypasch et al., 1995]). After 100 clean reviews it can be 3%. To say that it's under 0.5% you need 598 reviews, almost 100 hours of work. In our company the real share is 0.03%, so the sample would find nothing for months.
 
 #number("42%")[of the frauds that we approve are in 135 payments, just under the threshold]There's a better place to look. The 135 payments that are just under the threshold, between 1% and 3.8%, contain 42% of the frauds that we approve. Take the sample from there, and wait for the complaints to learn about the rest.
 
@@ -1518,7 +1518,7 @@ supplement: "Table",
 ]
 == Why write it down
 <why-this-matters-for-a-new-but-important-field>
-People in this field have a rule of three. Before you call something a pattern, you have to find it in three systems \(#link(<ref-Heiland2023>)[Heiland et al., 2023, Section VI]). The catalogs of patterns for systems with ML are still thin. In the one of Heiland et al., 51 of the 70 patterns have only one or two mentions \(#link(<ref-Heiland2023>)[2023]). This is why we spent so many pages on who uses ours and where it comes from.
+People in this field have a rule of three. Before you call something a pattern, you have to find it in three systems \(#link(<ref-Heiland2023>)[Heiland et al., 2023, Section VI]). The catalogs of patterns for systems with ML are still thin. In the one of Heiland et al., 51 of the 70 patterns have only one or two mentions \(#link(<ref-Heiland2023>)[2023]). So we used several pages to show who uses ours and where it comes from.
 
 There's also a reason of geography. A review of 104 articles about financial fraud found few publications from Latin America \(#link(<ref-HernandezAros2024>)[Hernandez Aros et al., 2024, p. 1]). We work here, and our customers, banks and laws have their own details. A case of a customer in Lima, an experiment with analysts in Santiago or the first complaint under article 8 bis would teach something new.
 
