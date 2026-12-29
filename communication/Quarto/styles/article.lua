@@ -96,11 +96,12 @@ local function drawings(image)
         copy.classes:insert(version.classes[2])
       end
       -- The browser waits to download a drawing until the reader comes close. With the width and the height,
-      -- it leaves the space ready, and the links of the page go to the right place
+      -- it leaves the space ready, and the links of the page go to the right place. We write the pairs in a
+      -- list, because with names Lua changes their order in each render, and Git shows a change
       copy.attributes = {
-        width = tostring(drawing.width), height = tostring(drawing.height), loading = "lazy",
+        {"width", tostring(drawing.width)}, {"height", tostring(drawing.height)}, {"loading", "lazy"},
         -- The name of the company is next to its logo, so a screen reader would say it twice
-        alt = image.classes:includes("logo") and "" or drawing.description
+        {"alt", image.classes:includes("logo") and "" or drawing.description}
       }
       result:insert(copy)
     end
