@@ -485,7 +485,8 @@ main ul.task-list {
   display: inline-block; width: 0.72em; height: 0.72em; margin-left: 0.45em; border-radius: 50%; background: radial-gradient(circle, $page 0 22%, $amber 25%);
 }
 
-/* The references */
+/* The credits and the references go in small letters */
+main .colophon { max-width: 34rem; font: 400 0.84rem/1.6 $letters; color: $soft; }
 #refs { font: 400 0.8rem/1.5 $letters; .csl-entry { margin: 0 0 0.75rem; padding-left: 1.4em; text-indent: -1.4em; overflow-wrap: anywhere; } }
 .tippy-box { font: 400 0.8rem/1.5 $letters; .tippy-content { overflow-wrap: anywhere; } }
 

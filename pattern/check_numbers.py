@@ -126,6 +126,10 @@ def sentences():
     model = only_model(day, COSTS)
     saved = model.cost - normal.cost
     yield f"the frauds cost {money(day.frauds * COSTS.loss)}"
+    yield (
+        f"has an accuracy of {percent(1 - day.frauds / PAYMENTS, 1)}, "
+        f"and it loses {money(day.frauds * COSTS.loss)} a day"
+    )
     rules = only_rules(day, COSTS)
     yield (
         f"Our rules catch {rules.caught:.0f} frauds and block {rules.blocked_good:.0f} good customers, "

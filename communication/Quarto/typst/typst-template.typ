@@ -1,5 +1,5 @@
 // The design of the PDF. Quarto writes the text of the article with the functions of this file, and
-// styles/article.lua calls the rest: note, spot, wide, opening, pull-quote, notice, tasks and references.
+// styles/article.lua calls the rest: note, spot, wide, opening, pull-quote, notice, tasks, colophon and references.
 
 // The colors are the ones of communication/diagrams/colors.py, in light mode
 #let ink = rgb("#17181C")
@@ -331,6 +331,13 @@
     item
   },
 ))))
+
+// The credits, in small letters
+#let colophon(body) = {
+  set text(font: sans, size: 7.9pt, fill: soft, hyphenate: false)
+  set par(justify: false, leading: 0.66em, first-line-indent: 0pt)
+  body
+}
 
 // The height of the band that closes the article
 #let closing-height = 78mm

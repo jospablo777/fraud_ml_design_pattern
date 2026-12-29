@@ -203,6 +203,8 @@ A case can need a person for two different reasons [@Hendrickx2024, sec. 2.2]. T
 
 So the queue has two doors (@fig-two-doors). Through the first one enter the scores of the gray zone. The second one is for the strange payments, whatever their score is. Grab built the second door with a model that learns without labels, and its experts study what comes through it [@GrabAnomaly2023]. There's no probability here to compare with a cost, so we give this door a number of places per day and take the strangest cases first.
 
+In the tests, this door can look like a bad idea. Stripling et al. gave a score of strangeness to several models that look for false claims of injured workers, and all of them got 3 to 5% worse. The investigators of the company preferred it anyway, because it found frauds that no expert had detected [described in @Hilal2022, p. 20-21].
+
 ![Two reasons to ask an analyst. The dots are invented payments, placed by two of their signals.](figures/two-doors.svg){#fig-two-doors}
 
 ## Three records and one id {#sec-contract}
@@ -447,7 +449,9 @@ Five numbers to look at every day, three speeds to change things, the common way
 
 ## What to measure {#evaluation-must-fit-the-socio-technical-system}
 
-On Friday the team celebrates a model with a better AUC[^auc]. On Monday the queue is full, because the new model gives higher scores to everybody and nobody moved the thresholds. The model improved and the system got worse, because the rest of it was still tuned to the old one [@Amershi2019SE, p. 299]. Fazelpour explains another version of the same problem: the analysts had learned when to trust the old model, and the new one fails in other places [-@Fazelpour2025, sec. 3.3]. The AUC also counts payments that nobody will ever open. The researchers who work with the data of Worldline count the frauds among the first 100 cards of the day, because that's what the investigators can check [@Carcillo2021, p. 322]. So we measure the whole decision, and we compare it with what the company had before.
+On Friday the team celebrates a model with a better AUC[^auc]. On Monday the queue is full, because the new model gives higher scores to everybody and nobody moved the thresholds. The model improved and the system got worse, because the rest of it was still tuned to the old one [@Amershi2019SE, p. 299]. Fazelpour explains another version of the same problem: the analysts had learned when to trust the old model, and the new one fails in other places [-@Fazelpour2025, sec. 3.3]. An engineer of a Dutch bank said it in an interview: "you can have a very good model, but if the decision-making process around it is badly designed, a very good model can lead to terrible outcomes" [@Dobbe2024, p. 33].
+
+The usual numbers of a model don't see this. The accuracy is the share of its answers that are right. In our company, a program that approves everything has an accuracy of 99.9%, and it loses $4,000 a day. Phua et al. compared several models with the claims of car insurance. The one that saved the most money was right in 60% of the cases, and another one that was right in 92% lost $6,000 [described in @Hilal2022, p. 19]. The AUC has a different problem, because it counts payments that nobody will ever open. The researchers who work with the data of Worldline count the frauds among the first 100 cards of the day, which are the ones that the investigators can check [@Carcillo2021, p. 322]. So we measure the whole decision, with its cost, and we compare it with what the company had before.
 
 [^auc]: **AUC.** A number that says how well a model puts the frauds over the good payments, from 0.5 (at random) to 1 (perfect). It says nothing about the thresholds or about the queue. The model of our example has 0.99.
 
@@ -473,7 +477,7 @@ When something fails, there are three things that we can change, and each one ha
 
 ![Three cycles with different speeds around the same records.](figures/mlops-lifecycle.svg){#fig-mlops-lifecycle}
 
-Keep the old versions. In June, a customer asks why we blocked her in March. To answer, we need the model of March, its thresholds, and the data that it read that day. @Lewis2021Challenges [p. 637] propose to give one version to all of them together, and Lin and Ryaboy recommend logs that nobody can edit [-@Lin2013, p. 11].
+Keep the old versions. In June, a customer asks why we blocked her in March. To answer, we need the model of March, its thresholds and the data that it read. @Lewis2021Challenges [p. 637] propose one version for the three together, and Lin and Ryaboy recommend logs that nobody can edit [-@Lin2013, p. 11].
 
 A change of threshold deserves one page of text. In software architecture it's called a decision record[^adr], and it says what we decided, why, and who agreed. A team of Chilean universities used them to review a system with ML, and people of different areas ended up discussing the same decision with the same paper on the table [@Cruz2023, p. 6-7]. You can also write the promises of the pattern as tests, which Richards and Ford call fitness functions [-@Richards2025, p. 87]. "The gray zone never sends more cases than places" is one. "Every block has a reason" is another. Run them every day, and they will tell you when the system stops being the one that you designed.
 
@@ -483,7 +487,7 @@ Before a new model decides anything, let it run next to the old one with the sam
 
 ## Ways to break it {#anti-patterns-worth-naming}
 
-The pattern has many parts, so it has many ways to fail. @tbl-breaks has the ones that we'd look for first in a system that already exists.
+The pattern has many parts, so it has many ways to fail. @tbl-breaks has the ones that we'd look for first in an old system.
 
 | What you see | What happens | How to repair it |
 |:------------------------|:--------------------------|:--------------------------|
@@ -505,9 +509,9 @@ There's also a reason of geography. A review of 104 articles about financial fra
 
 You don't need to build everything to start. This plan uses data that you already have, and at the end of the week you will know if the pattern is for you.
 
-- [ ] On Monday, sit with somebody from finance and write down $L$, $F$ and $R$ in @tbl-yours. The number for $F$ will take the whole morning.
+- [ ] On Monday, write down $L$, $F$ and $R$ in @tbl-yours with somebody from finance. Finding $F$ will take the whole morning.
 - [ ] On Tuesday, watch an analyst work on ten cases, with a clock. Write how long each one takes and which screens she opens. Multiply to get the places of a day.
-- [ ] On Wednesday, calculate the gray zone. Then take the payments of last month and count how many fall in it. If there are more cases than places, raise the price of the review until they fit.
+- [ ] On Wednesday, calculate the gray zone. Then count how many payments of last month fall in it. If there are more cases than places, raise the price of the review until they fit.
 - [ ] On Thursday, open the record of an old review and look for the outcome, the reason and the version of the model. Add the fields that are missing.
 - [ ] On Friday, turn off the model in the test environment. Write what the system did, and what it should do.
 
@@ -555,7 +559,9 @@ I'd be glad to hear from you, above all if you run a review queue and something 
 
 ## Credits {#credits .unnumbered}
 
+::: {.colophon}
 The people of the figures are drawings by Takashi Mifune, the author of [Irasutoya](https://www.irasutoya.com/), who keeps their copyright. The icons are from [Tabler](https://tabler.io/icons) and the logos of the companies from [Simple Icons](https://simpleicons.org/). Each logo belongs to its company, and we use it to say who we are talking about. The letters are Fraunces, Literata, Work Sans and JetBrains Mono. We wrote the article with [Quarto](https://quarto.org/), [Typst](https://typst.app/) makes the PDF, and some files of Python draw the figures. All of it is in the [repository](https://github.com/jospablo777/fraud_ml_design_pattern), with the scripts of our numbers.
+:::
 
 ## References {#references .unnumbered}
 

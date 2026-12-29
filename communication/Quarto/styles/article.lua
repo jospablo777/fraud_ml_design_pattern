@@ -267,6 +267,9 @@ local function Div(div)
       raw_block("<figcaption>"), pandoc.Plain(who.content), raw_block("</figcaption></figure>")
     }
   end
+  if typst and div.classes:includes("colophon") then
+    return call("colophon", div.content)
+  end
   if typst and div.identifier == "refs" then
     return call("references", {div})
   end
