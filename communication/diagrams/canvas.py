@@ -213,25 +213,35 @@ class Canvas:
     def line(self, x1, y1, x2, y2, stroke="grid", line=1.5, dash=None):
         self.path(f"M{x1:g} {y1:g}L{x2:g} {y2:g}", None, stroke, line, dash)
 
-    def rule(self, y, left, right, color="grid", line=1.4):
+    def rule(self, start, end, color="grid", line=1.4):
         """
-        Draws a line of the grid of a chart. It stops before each text that is in its way, and we don't know
-        where the texts are until the figure is complete. So here we only keep its place among the shapes.
+        Draws a line of the grid of a chart, horizontal or vertical. It stops before each text that is in its
+        way, and we don't know where the texts are until the figure is complete. So here we only keep its
+        place among the shapes.
         """
-        self.rules.append((len(self.shapes), y, left, right, color, line))
+        self.rules.append((len(self.shapes), start, end, color, line))
         self.add("")
 
     def _draw_rules(self):
-        for place, y, left, right, color, line in self.rules:
-            commands, start = "", left
-            for first, last, top, bottom in sorted(self.words):
-                if not top - 4 < y < bottom + 4 or last < start or first > right:
+        for place, (x1, y1), (x2, y2), color, line in self.rules:
+            upright = x1 == x2
+            here, start, end = (x1, y1, y2) if upright else (y1, x1, x2)
+            # The place of each text in the direction of the line, and then across it
+            texts = [
+                (top, bottom, left, right) if upright else (left, right, top, bottom)
+                for left, right, top, bottom in self.words
+            ]
+            pieces = []
+            for first, last, near, far in sorted(texts):
+                if not near - 4 < here < far + 4 or last < start or first > end:
                     continue
-                if first - 8 > start:
-                    commands += f"M{start:.1f} {y:.1f}H{first - 8:.1f}"
-                start = last + 8
-            if start < right:
-                commands += f"M{start:.1f} {y:.1f}H{right:.1f}"
+                pieces.append((start, first - 8))
+                start = max(start, last + 8)
+            commands = "".join(
+                f"M{here:.1f} {a:.1f}V{b:.1f}" if upright else f"M{a:.1f} {here:.1f}H{b:.1f}"
+                for a, b in [*pieces, (start, end)]
+                if a < b
+            )
             self.shapes[place] = f'<path d="{commands}" {self._paint(None, color, line)}/>'
 
     # Text

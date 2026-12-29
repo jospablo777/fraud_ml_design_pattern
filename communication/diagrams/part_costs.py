@@ -58,7 +58,7 @@ class Plot:
     def grid(self, values, text):
         for value in values:
             y = self.y(value)
-            self.c.rule(y, self.left, self.right)
+            self.c.rule((self.left, y), (self.right, y))
             self.c.text(self.left - 10, y + 5, text(value), 14.5, 500, "soft", "end")
 
     def ticks(self, values, text, y=None):
@@ -280,7 +280,7 @@ def full_queue(c):
     title = "What a review saves" if phone else "What we save when an analyst reviews the case"
     c.text(0, 24, title, 16, 600, align="start")
     for amount in (-20, -10, 0, 10, 20):
-        c.rule(y(amount), plot.left, plot.right, *(("grid", 1.4) if amount else ("arrow", 2)))
+        c.rule((plot.left, y(amount)), (plot.right, y(amount)), *(("grid", 1.4) if amount else ("arrow", 2)))
         c.text(plot.left - 10, y(amount) + 5, f"-${-amount}" if amount < 0 else f"${amount}", 14.5, 500, "soft", "end")
     low, high = SALE_BAND
     for start, end, color in ((LOW, HIGH, "analysts soft"), (low, high, "analysts")):
@@ -339,7 +339,7 @@ def labels(c):
         return labels_phone(c)
     times = ((352, "minutes"), (560, "days"), (752, "weeks"), (940, "never"))
     for x, words in times:
-        c.line(x, 40, x, 452, "grid", 2)
+        c.rule((x, 40), (x, 452), "grid", 2)
         c.text(x, 24, words, 15.5, 600)
     rows = (
         (110, "approve", "We approved it", "19,923 payments a day"),
@@ -373,7 +373,7 @@ def labels(c):
     c.arrow((452, y + 20), (452, 446), (524, 446), color="analysts line", line=3.5, dash="1 9", corner=22)
     station(c, 560, 446, "user-search", "analysts")
     c.text(596, 443, "The random sample goes to an analyst", 15.5, 600, align="start")
-    c.text(596, 463, "With it we learn how many of them were good", 15, 500, "soft", "start")
+    c.text(596, 463, "With it we learn how many were good", 15, 500, "soft", "start")
     invented(c, 1000, 494)
 
 
