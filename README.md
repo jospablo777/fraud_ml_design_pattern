@@ -1,155 +1,179 @@
 # Designing fraud-prevention systems that keep analysts in the loop
 
-Companion repository for the [Nerdearla Chile 2026](https://nerdearla.com/chile/) talk **[Fraud prevention, machine learning, and design patterns: keep your analysts in the loop](https://nerdearla.com/chile/schedule/prevencion-de-fraude-machine-learning-y-patrones-de-diseno-manten-a-tus-analistas-en-el-loop/)**, by [José P. Barrantes](https://www.linkedin.com/in/jose-barrantes/).
+A fraud team has rules, a model and some analysts, and each of the three fails in its own way. The rules only know what somebody already wrote. The model returns a probability, and a probability doesn't say what to do with the payment. The analysts see what the other two miss, but they have time for some tens of cases a day.
 
-I put this material together to expand on the architecture, operational trade-offs, and research behind the talk.
+This repository has a design pattern that joins them. Its long name is ML-enabled human-in-the-loop triage: ML is machine learning, and a triage sorts the cases by the attention that they need. The rules take the explicit cases, the model gives a score to the rest, and a policy turns each score into an action. The analysts review the cases in the middle, where their time pays for itself, and their answers go back to the other parts.
 
-| Format | Link |
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 599px)" srcset="docs/figures/short-path-phone-dark.svg">
+  <source media="(max-width: 599px)" srcset="docs/figures/short-path-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/short-path-dark.svg">
+  <img src="docs/figures/short-path-light.svg" alt="The path of a payment, as a line with stations. The rules (pink) have what we already know, the model (teal) says how probable a fraud is, and the policy (purple) decides what we do. From there, three lines leave: block (red), approve (green), and the analysts (amber), who find out what is behind the case. The line of the analysts returns to the beginning.">
+</picture>
+
+We wrote it for people who work in fraud, risk, data science and software architecture. You can use it in three ways:
+
+- [The article](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html), with a chart where you move your costs and see which cases go to the analysts
+- [The PDF](docs/technical_article.pdf), with the same text in 36 pages and a table to write the numbers of your company
+- [The code](pattern), to calculate your thresholds and to copy the records of a decision
+
+> [!NOTE]
+> We presented the pattern at [Nerdearla Chile](https://nerdearla.com/chile/schedule/prevencion-de-fraude-machine-learning-y-patrones-de-diseno-manten-a-tus-analistas-en-el-loop/) on April 17, 2026. The [original slides](Nerdearla-fraud_prevention_ML_and_architecture.pdf) and the [recording](https://nerdearla.com/nerdflix/tHTcBGFZgZ4/) are in Spanish. In December we read the sources again, corrected the references, and wrote the parts that didn't fit in the talk. The article and the figures of April are in the [version of the talk](https://github.com/jospablo777/fraud_ml_design_pattern/tree/nerdearla-chile-2026).
+
+## Twenty cases on a Monday
+
+On Monday morning, twenty cases wait for a team of three analysts, and each one takes an hour. When the day ends, two of them are still there. A model answers the twenty in less than a minute, but it doubts in five. One of those is a payment from a hotel in Lima at three in the morning. The model says 40%, and nobody knows what to do with that number. With the pattern, the model closes the fifteen clear cases and the analysts spend five hours on the others, so they finish before lunch.
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 599px)" srcset="docs/figures/twenty-cases-phone-dark.svg">
+  <source media="(max-width: 599px)" srcset="docs/figures/twenty-cases-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/twenty-cases-dark.svg">
+  <img src="docs/figures/twenty-cases-light.svg" alt="Three rows. By hand: the day of the team has 18 places of one hour, the twenty cases fill all of them, and two cases wait until Tuesday. The model alone: it answers the twenty cases in less than a minute, 10 clear customers, 5 clear frauds and 5 answers that nobody trusts, and the day of the analysts is empty. The pattern: the model closes the 15 clear cases, and the other 5 take 5 of the 18 hours of the analysts. The numbers are invented.">
+</picture>
+
+The idea fits in one paragraph, and the work is in its details. The article has a section for each one:
+
+| What you need | Where it is |
 | --- | --- |
-| Technical article, web | [jospablo777.github.io/fraud_ml_design_pattern](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html) |
-| Technical article, PDF | [communication/LaTeX/technical_article.pdf](communication/LaTeX/technical_article.pdf) |
-| Slides, PDF | [Nerdearla-fraud_prevention_ML_and_architecture.pdf](Nerdearla-fraud_prevention_ML_and_architecture.pdf) |
-| Talk recording | [Nerdflix](https://nerdearla.com/nerdflix/tHTcBGFZgZ4/) |
+| Two thresholds that come from your costs | [Choosing the thresholds](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html#sec-thresholds) |
+| The number of cases that your team can take, and a plan for the day of the big sale | [How many cases fit in a day](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html#sec-capacity) |
+| An answer for the payments that arrive while the model is down | [When the score is late](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html#sec-late) |
+| The errors in the decisions that nobody looked at | [Checking what nobody looked at](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html#sec-sampling) |
+| An experiment to know if the score helps your analysts | [Analysts are a runtime component](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html#analysts-are-a-runtime-component) |
+| What the GDPR and the new law of Chile ask from an automated decision | [What the law asks](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html#sec-law) |
+| Companies that tell how they do it | [Who uses it](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html#sec-who) |
+| The situations where something simpler is better | [What it improves, and what it costs](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html#what-the-pattern-improves-and-what-it-costs) |
+| A list of tasks to start on Monday | [A plan for next week](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html#sec-blueprint) |
 
-## Overview
+## Calculate your thresholds
 
-Fraud prevention requires coordinated decisions across rules, machine learning, operational policy, and analyst review. A model estimates risk; the surrounding system determines how to act, which cases need investigation, and how review outcomes inform future decisions. This repository describes a design pattern for that system: **ML-enabled human-in-the-loop triage**.
+Each decision has a price. In our example, approving a fraud costs $200, blocking a good customer costs $40, and ten minutes of an analyst cost $5. When a fraud is very improbable, the cheapest action is to approve. When it's almost sure, it's to block. Between the two there's a zone where asking a person costs less than guessing:
 
-![Rules, machine learning, and analysts in a fraud system](img/fraud_system_three_pillars.png)
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 599px)" srcset="docs/figures/thresholds-phone-dark.svg">
+  <source media="(max-width: 599px)" srcset="docs/figures/thresholds-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/thresholds-dark.svg">
+  <img src="docs/figures/thresholds-light.svg" alt="A chart with the probability of fraud from 0 to 100% and the cost from 0 to 50 dollars. The line of approving starts at 0 and grows fast, 2 dollars for each point. The line of blocking falls from 40 dollars to 0. The line of asking an analyst goes from 7 dollars to 25. Approving is the cheapest action under 3.8%, asking an analyst between 3.8% and 57%, and blocking over 57%. The space between the lines, in the middle, is what the review saves, and it's largest at 16.7%. The numbers are invented.">
+</picture>
 
-**Fig. 1.** Rules encode explicit knowledge and controls. Machine learning scores and ranks cases. Analysts investigate ambiguity, identify unfamiliar behavior, and provide feedback.
+The file [`policy.py`](pattern/policy.py) finds the two ends of that zone. It needs Python 3.12 or newer, and no packages. Our analysts make mistakes too (they approve 10% of the frauds and block 5% of the good customers), so we include them. Try it in the folder `pattern`:
 
-## Intended audience
+```python
+from policy import Costs, decide
 
-This material is for fraud, risk, and trust-and-safety teams deploying ML, data scientists integrating models into production, and software architects responsible for those systems. The pattern also applies to workflows with automated decisions and limited review capacity, including security alert triage, content moderation, credit adjudication, and claims review.
+costs = Costs(loss=200, friction=40, review=5, missed=0.10, stopped=0.05)
 
-## Fraud-specific constraints
-
-Four properties of fraud affect the architecture.
-
-**Attackers adapt.** Fraudsters change their behavior as detection methods become known. Models and rules need monitoring and revision as those tactics change.
-
-**Labels are delayed and incomplete.** Confirmation may arrive weeks later through a customer dispute or a completed investigation. Unreported fraud can remain labeled as legitimate in training data. Different forms of abuse, such as account takeover, friendly fraud, and mule activity, also have distinct indicators that a single fraud label can obscure.
-
-**Errors have different costs.** Missed fraud causes financial loss. Blocking a legitimate transaction creates customer friction, support work, and potential churn. Policy thresholds need to reflect those costs and the organization's risk tolerance.
-
-**Decisions have deadlines.** Some interventions must happen within milliseconds. The available time determines which checks can run automatically and which cases can wait for review.
-
-## Separate risk scoring from decision policy
-
-The model produces a risk estimate. A separate policy layer combines that estimate with operational constraints to select an action.
-
-![A risk score feeds a policy layer, which selects an action](img/score_policy_action.png)
-
-**Fig. 2.** The scoring, policy, and action stages have separate responsibilities.
-
-Policy may account for analyst capacity, regional restrictions, campaign traffic, service-level agreements (SLAs), and legal requirements. Keeping this logic explicit makes it possible to inspect, version, audit, and change decision behavior without retraining the model.
-
-## Reference architecture
-
-![Rules filter cases, ML estimates risk, and policy routes cases to approval, analyst review, or mitigation](img/hil_triage_reference_architecture.png)
-
-**Fig. 3.** Rules handle cases covered by explicit controls. Machine learning scores the remaining cases. Policy routes them to automatic approval, analyst review, or mitigation.
-
-Each component has strengths and limitations. Rules are precise and auditable but require maintenance as behavior changes. Models combine weak signals and generalize across cases, though their outputs can be difficult to explain. Analysts interpret context and investigate unfamiliar behavior, within the limits of available time and expertise. Routing policy determines how these capabilities are used.
-
-## Analyst review and feedback
-
-Analyst review needs defined inputs, decision authority, escalation paths, and structured outputs. These requirements affect queue design, interfaces, and the data captured during investigation.
-
-![Analyst outcomes feed back into rule maintenance and model improvement](img/hil_triage_feedback_architecture.png)
-
-**Fig. 4.** Review outcomes support changes to rules, thresholds, labels, and routing logic. The yellow arrows show retrospective review of automatically handled cases, which helps detect false positives and false negatives.
-
-The model prioritizes cases for investigation. Analysts adjudicate them, escalate when necessary, and record outcomes that can be reused for maintenance and training. Sampling automatically approved and mitigated cases also helps identify errors that the review queue would otherwise miss.
-
-![Analyst queue with ranked cases, risk bands, reason codes, SLA timers, and structured feedback fields](img/analyst_queue_ui_mockup.png)
-
-**Fig. 5.** The analyst interface presents case priority, contributing signals, deadlines, and action controls. Structured fields capture the outcome, reason code, confidence, and suggested action; free-text notes provide additional context.
-
-## System evaluation
-
-The operational objective is to reduce fraud loss while controlling customer friction and analyst workload. Evaluation needs to cover the conditions under which decisions are made.
-
-![Metrics for data quality, model quality, queue operations, runtime health, and policy behavior](img/metrics_and_tradeoffs_framework.png)
-
-**Fig. 6.** Four evaluation areas: data and input quality, model and decision quality, queue and analyst operations, and runtime and platform health. Policy behavior is evaluated across these areas.
-
-Useful measures include precision among the cases analysts can review, recall on confirmed fraud, calibration, backlog, review latency, and service availability. Approval, review, and block rates describe policy behavior and should be tracked alongside model metrics.
-
-These measures expose operational trade-offs: faster decisions allow less time for investigation; broader detection can increase customer friction; more review coverage requires more analyst capacity; frequent changes increase the work needed for traceability and audit.
-
-## Common failure modes
-
-**Coupling scoring and policy.** Business actions depend directly on model outputs, making decision logic difficult to inspect and revise. Define and version the policy separately.
-
-**Unstructured review outcomes.** Free-text notes alone make analyst feedback difficult to reuse. Capture outcomes, reason codes, confidence, and suggested actions in structured fields.
-
-**Incomplete operational design.** Queue behavior, escalation logic, and the analyst interface receive too little attention during development. Review demand can then exceed capacity, causing backlog and analyst fatigue.
-
-**Insufficient monitoring.** Queue overload, analyst disagreement, and calibration drift can develop while the service remains available. Define monitoring for these conditions before deployment.
-
-**Unmanaged integration complexity.** Feature joins, rule engines, scoring services, queues, and alerting tools accumulate under delivery pressure. Shared interfaces, traceability, and versioning help keep these dependencies maintainable.
-
-## Implementation costs
-
-This architecture requires queue monitoring, versioned decision logic, an audit trail, and governed feedback data. Software engineers, data scientists, risk operators, and analysts need to coordinate changes to shared system behavior. These costs should be assessed against the expected reduction in fraud loss, customer friction, and review workload.
-
-## Design-pattern scope
-
-The article documents the **context**, **competing requirements**, **solution**, and **consequences** of ML-enabled human-in-the-loop triage so teams can assess where it applies.
-
-![Pattern description with context, forces, solution, consequences, and related patterns](img/pattern_context_forces_consequences.png)
-
-**Fig. 7.** The pattern applies where review demand exceeds analyst capacity, some decisions require immediate action, attackers adapt, and errors have different costs. Its design balances response time, customer friction, detection coverage, human oversight, and available expertise.
-
-The proposal builds on established human-in-the-loop approaches. Its contribution is to document the combination of rules, scoring, policy, analyst review, and feedback as a reusable architecture for fraud operations.
-
-The article includes five additional figures covering system anatomy, planning, analyst–model collaboration, operational learning, and the MLOps lifecycle, along with open research questions and the full bibliography.
-
-## Repository contents
-
-```text
-communication/
-  Quarto/     Web article source (.qmd, references.bib, CSL styles)
-  LaTeX/      LaTeX article source and PDF
-docs/         Rendered site for GitHub Pages
-img/          PNG figures and editable GIMP sources in img/GIMP/
-Nerdearla-fraud_prevention_ML_and_architecture.pdf    Slide deck
+costs.band()         # an analyst reviews the payments between 0.038 and 0.569
+decide(0.40, costs)  # Decision(action='review', reason='ambiguous')
+decide(0.02, costs)  # Decision(action='approve', reason='low risk')
 ```
 
-The Quarto and LaTeX articles contain the same text, figure captions, definitions, and references. Their layout and citation formatting differ. Keep both sources aligned when editing the article, and rebuild the HTML and PDF outputs.
+The formula needs a score that is a real probability, and many models return a number that only looks like one. Read [how to check yours](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html#sec-thresholds) before you use it with real payments.
 
-The `.xcf` files let you edit the figures for your own material.
+## What it saves
 
-## Reading guide
+We compared five ways of working with the same day of 20,000 payments and 20 frauds. The model alone costs $2,397. The pattern costs $1,842 with the time of the analysts included, which is 23% less.
 
-The README gives an overview of the architecture. The slides follow the conference talk. The [technical article](https://jospablo777.github.io/fraud_ml_design_pattern/technical_article.html) develops the design, operational details, and research context.
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 599px)" srcset="docs/figures/comparison-phone-dark.svg">
+  <source media="(max-width: 599px)" srcset="docs/figures/comparison-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/comparison-dark.svg">
+  <img src="docs/figures/comparison-light.svg" alt="Five bars. Approve everything: 4,000 dollars, with 4,000 of frauds, 0 of good customers that we blocked and 0 of reviews. Only the rules: 3,199 dollars, with 2,400 of frauds, 799 of good customers that we blocked and 0 of reviews. Only the model: 2,397 dollars, with 1,944 of frauds, 453 of good customers that we blocked and 0 of reviews. The pattern: 1,842 dollars, with 1,362 of frauds, 162 of good customers that we blocked and 318 of reviews. The pattern, with weak reviews: 2,394 dollars, with 1,939 of frauds, 438 of good customers that we blocked and 18 of reviews. The numbers are invented.">
+</picture>
 
-## Selected references
+The last bar has the same model and the same queue, with analysts who recognize 36% of the frauds, like the ones of [an experiment with real payments](https://arxiv.org/abs/2101.08758). There the pattern saves three dollars, so measure your team before you build the queue. The company is invented, and all its numbers are in [`example.py`](pattern/example.py). Change them for yours.
 
-The article contains the full bibliography. These references cover the main topics:
+## The code of the pattern
 
-- Sculley, D., et al. (2015). *Hidden technical debt in machine learning systems*. **NeurIPS 28**. Maintenance costs in the software and infrastructure surrounding ML models.
-- Lewis, G. A., Ozkaya, I., & Xu, X. (2021). *Software architecture challenges for ML systems*. **ICSME**. https://doi.org/10.1109/ICSME52107.2021.00071 Co-architecting, co-versioning, and monitorability.
-- Kästner, C. (2025). *Machine learning in production: From models to products*. MIT Press. ML integration into products and operational systems.
-- Andersen, J., & Maalej, W. (2024). *Design patterns for machine learning-based systems with humans in the loop*. **IEEE Software, 41**(4), 151–159. https://doi.org/10.1109/MS.2023.3340256 Reusable patterns for human participation in ML systems.
-- Alves, J. V., et al. (2025). *A benchmarking framework and dataset for learning to defer in human-AI decision-making*. **Scientific Data, 12**, 506. https://doi.org/10.1038/s41597-025-04664-y Routing decisions between models and experts.
-- Jalalvand, F., et al. (2024). *Alert prioritisation in security operations centres*. **ACM Computing Surveys, 57**(2). https://doi.org/10.1145/3695462 Alert prioritization, workload, and analyst fatigue.
-- Amershi, S., et al. (2019). *Guidelines for human-AI interaction*. **CHI 2019**. https://doi.org/10.1145/3290605.3300233 Interface design for oversight and intervention.
-- Chen, C., et al. (2022). *Reliable machine learning: Applying SRE principles to ML in production*. O'Reilly. Monitoring and reliability practices.
+| File | What it has |
+| --- | --- |
+| [`policy.py`](pattern/policy.py) | The thresholds, the cases to take when the queue is full, and the random sample. This is the part to copy |
+| [`contract`](pattern/contract) | Four JSON Schemas: the score, the decision, the review, and the truth that arrives weeks later. Each one has an example |
+| [`example.py`](pattern/example.py) | Our invented company, and its day with each way of working |
+| [`test_pattern.py`](pattern/test_pattern.py) | 16 tests. One of them simulates a day, payment by payment, and compares it with the formulas |
+| [`check_numbers.py`](pattern/check_numbers.py) | The 45 sentences of the article with a number that we calculated. With `--print` it shows all of them |
 
-## Using this material
+## Create the page, the PDF and the figures
 
-You're welcome to adapt the figures, diagrams, and text for your own presentations, documentation, and systems. I'd appreciate a citation if you find them useful:
+You need [Quarto](https://quarto.org/docs/get-started/) 1.11 or newer, which has Typst inside, and [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs the Python packages of each script. With both, one command does everything:
+
+```bash
+git clone https://github.com/jospablo777/fraud_ml_design_pattern.git
+cd fraud_ml_design_pattern/communication/Quarto
+quarto render
+```
+
+On our laptop it takes six seconds. It writes the page, the PDF and the figures in `docs`, which is the folder that GitHub Pages publishes. The page and the PDF come from the same file, [`technical_article.qmd`](communication/Quarto/technical_article.qmd). Make your changes there, because the next render writes over `docs`.
+
+A browser doesn't load the scripts of the chart if you open the page with a double click. Go back to the main folder, start a small server, and open <http://localhost:8000/technical_article.html>:
+
+```bash
+python3 -m http.server --directory docs
+```
+
+The figures are Python code that writes SVG, in light and dark, for a computer and for a phone. When you work on one of them, write its name and the others stay as they are:
+
+```bash
+uv run communication/diagrams/draw.py queue
+```
+
+Before we publish a change, we run four checks:
+
+```bash
+uv run communication/Quarto/compare.py         # the page and the PDF say the same
+uv run communication/diagrams/check_colors.py  # contrast, and colors for people with color blindness
+uv run pattern/test_pattern.py                 # the code of the pattern
+python3 pattern/check_numbers.py               # the numbers of the article
+```
+
+## The tools
+
+| Tool | Version | License | What it does here |
+| --- | --- | --- | --- |
+| [Quarto](https://quarto.org/) | 1.11.10 | MIT | Creates the page and the PDF from one file |
+| [Typst](https://typst.app/) | 0.15.1 | Apache 2.0 | Makes the PDF, with [our design](communication/Quarto/typst/typst-template.typ) |
+| [Python](https://www.python.org/) | 3.14.6 | PSF | Draws the figures and calculates the numbers |
+| [uv](https://docs.astral.sh/uv/) | 0.11.29 | MIT or Apache 2.0 | Installs the packages, with the exact versions that each script has in its first lines |
+| [uharfbuzz](https://github.com/harfbuzz/uharfbuzz) and [fontTools](https://github.com/fonttools/fonttools) | 0.57.0 and 4.69.1 | Apache 2.0 and MIT | Measure the letters, so a text doesn't leave its box |
+| [resvg-py](https://github.com/baseplate-admin/resvg-py) | 0.6.0 | MIT | Makes the image that appears when you share the link |
+| [Segno](https://github.com/heuer/segno) | 1.6.6 | BSD | Draws the QR codes of the PDF |
+| [pdfminer.six](https://github.com/pdfminer/pdfminer.six) and [Beautiful Soup](https://www.crummy.com/software/BeautifulSoup/) | 20260107 and 4.15.0 | MIT | Read the PDF and the page to compare them |
+| [jsonschema](https://github.com/python-jsonschema/jsonschema) | 4.26.0 | MIT | Checks the records against their schemas |
+
+We tried two more and left them out. With [Closeread](https://closeread.dev/) a figure changes while you scroll, but it only replaces a drawing with another one, and we wanted to move the same twenty cases. The charts of [Observable](https://quarto.org/docs/interactive/ojs/) need 1.4 MB of scripts, and a part of them comes from another server. The scripts that we wrote weigh 30 KB.
+
+## Licenses
+
+The code, the text and our figures have the [MIT License](LICENSE), so you can use them in your slides and in your systems. These pieces belong to other people:
+
+| What | Who made it | License |
+| --- | --- | --- |
+| The drawings of people | Takashi Mifune, in [Irasutoya](https://www.irasutoya.com/) | © Takashi Mifune, with [the terms of the site](https://www.irasutoya.com/p/terms.html). [Our list](communication/diagrams/irasutoya/README.md) has the link of each drawing |
+| The icons | [Tabler](https://tabler.io/icons) | [MIT](communication/diagrams/icons/Tabler-MIT.txt) |
+| The logos of the companies | [Simple Icons](https://simpleicons.org/) | [CC0](communication/diagrams/logos/Simple-Icons-CC0.md). The brands belong to their companies |
+| The logo of Nerdearla | [Nerdearla](https://nerdearla.com/) | It belongs to them. We use it because the article comes from their event |
+| Fraunces, Literata, Work Sans and JetBrains Mono | Their authors, in [Google Fonts](https://fonts.google.com/) | [SIL Open Font License 1.1](communication/Quarto/fonts) |
+| The style of the references | [Citation Style Language](https://citationstyles.org/) | CC BY-SA 3.0 |
+
+If our work helps you, you can cite it like this:
 
 > Barrantes, J. P. (2026). *Designing fraud-prevention systems that keep analysts in the loop*. Nerdearla Chile 2026. https://github.com/jospablo777/fraud_ml_design_pattern
 
+## If you want to read more
+
+The article has 62 references, with the page where each idea is. You can read these ones for free:
+
+- Bolton and Hand (2002), [Statistical fraud detection: A review](https://doi.org/10.1214/ss/1042727940). It explains why a detector that is right 99% of the time gives so many false alerts.
+- Elkan (2001), [The foundations of cost-sensitive learning](https://www.ijcai.org/Proceedings/01/IJCAI-2001-k.pdf#page=146), on page 146 of that file. The threshold of a company without analysts comes from here.
+- Hendrickx et al. (2024), [Machine learning with a reject option: A survey](https://arxiv.org/abs/2107.11277). Five decades of models that can answer "I don't know".
+- Jesus et al. (2021), [How can I choose an explainer?](https://arxiv.org/abs/2101.08758), and Amarasinghe et al. (2024), [On the importance of application-grounded experimental design](https://doi.org/10.1609/aaai.v38i19.30082). Two experiments with fraud analysts that disagree about the score.
+- Dobbe and Wolters (2024), [Toward sociotechnical AI](https://doi.org/10.1007/s11023-024-09668-y). What happened when two Dutch banks put a model next to their analysts.
+- Kelsey (2025), [Building a reactive fraud prevention platform](https://monzo.com/blog/build-a-reactive-fraud-prevention-platform). A bank explains how it keeps the detection and the action apart.
+- Kästner (2025), [Machine learning in production](https://mlip-cmu.github.io/book/). A complete book about the systems that live around a model.
+
 ## Contact
 
-I'd be glad to hear your questions, disagreements, or experiences with fraud review systems.
+I'd be glad to hear from you, above all if you run a review queue and something here doesn't match what you see.
 
 - LinkedIn: [José Pablo Barrantes](https://www.linkedin.com/in/jose-barrantes/)
 - BlueSky: [doggofan77.bsky.social](https://bsky.app/profile/doggofan77.bsky.social)
-
-Released under the [MIT License](LICENSE).
