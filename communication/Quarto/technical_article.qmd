@@ -100,7 +100,7 @@ An analyst can do something that the other two can't: she can find out more. She
 
 ## The model is a small box {#from-hidden-technical-debt-to-ml-enabled-fraud-systems}
 
-On a whiteboard, the model goes in the center and takes half of the space. In the code it's one of the small parts. Sculley et al. drew it as a small box surrounded by big ones, and they calculate that in a mature system at most 5% of the code is machine learning [-@Sculley2015, p. 4-5]. The other 95% also needs maintenance, and its cost has a name[^debt]. @fig-system-anatomy starts from their drawing and adds what fraud needs: the policy, and the analysts with their queue.
+On a whiteboard, the model goes in the center and takes half of the space. In the code it's one of the small parts. Sculley et al. drew it as a small box surrounded by big ones, and they say that a mature system might end up with at most 5% of machine learning code [-@Sculley2015, p. 4-5]. The other 95% also needs maintenance, and its cost has a name[^debt]. @fig-system-anatomy starts from their drawing and adds what fraud needs: the policy, and the analysts with their queue.
 
 [^debt]: **Hidden technical debt.** The work that we leave for later when we choose the quick way, with the interest that we pay on it. In a system with ML most of it is outside of the model, in the code that moves and checks the data.
 
@@ -124,7 +124,7 @@ A design pattern[^pattern] is a solution that several teams found for the same p
 
 [^pattern]: **Design pattern.** A solution with a name, the situation where it works, and its consequences, including the bad ones. A blueprint tells you what to build. A pattern also tells you when you shouldn't.
 
-![The card of the pattern. Its fields are the ones that @Heiland2023 use in their catalog.](figures/pattern-card.svg){#fig-pattern-card}
+![The card of the pattern. It follows the template of @Heiland2023, and we added when to use it and when not.](figures/pattern-card.svg){#fig-pattern-card}
 
 When we write "block", think of any measure that puts pressure on the payment[^mitigation]. The money can wait until tomorrow, or the customer can confirm who she is with a document. Airbnb, for example, uses small charges that the owner of the card has to confirm [@Airbnb2018], and for a good guest that is much better than a cancelled trip.
 
@@ -331,7 +331,7 @@ The value of a review is what the best automatic action would cost, minus what t
 
 [**$5.32** is what one more place in the queue saves on the day of the sale]{.number}You don't even need to sort. The same formula gives a narrower gray zone if you raise the price of the review. On the day of the sale, a price of $10.32 fills the 108 places exactly, with thresholds of 6.8% and 47.7%. That price is useful for something else: one more place that day would save $5.32, after you pay for it. When you ask for another analyst, bring that number to the meeting.
 
-There are two more ways to help. If five payments come from the same phone, one review can close the five. In a study about network attacks, to check only one case of each group would save 37% of the work of the experts [@Yuan2026, p. 206]. In a security team, grouping similar alerts and giving them to the person with the right skills raised the number of investigated alerts by 28% [@Ghadermazi2024, p. 19:17]. And every case needs an expiry time[^expiry]. When it passes, the policy takes the cheapest automatic action, and the record says that nobody looked.
+There are two more ways to help. If five payments come from the same phone, one review can close the five. In a study about network attacks, to check only one case of each group would save 37% of the work of the experts [@Yuan2026, p. 206]. In a simulation with the alerts of a security team, grouping the similar ones and giving each group to the person with the right skills raised the number of reviews by 28% [@Ghadermazi2024, p. 19:17]. And every case needs an expiry time[^expiry]. When it passes, the policy takes the cheapest automatic action, and the record says that nobody looked.
 
 [^expiry]: **Expiry time.** The moment when a case can't wait more, because the hotel wants an answer or because the money is leaving. In many companies it's part of a service-level agreement, or SLA.
 
@@ -347,7 +347,7 @@ The blocks are the opposite case. There are only seven a day, and one or two are
 
 ![Where the truth comes from, and how long it takes. Only the sample tells us about the payments that we blocked.](figures/labels.svg){#fig-labels}
 
-You will hear a good argument against the sample. Dal Pozzolo et al. say that investigators would ignore the cases that we send only to teach the model [-@DalPozzolo2018, p. 3790]. In another study with the same data, using 5 of the 100 daily reviews to explore didn't improve the detection [@Carcillo2018, sec. 6]. We agree with both. Our sample has a different purpose, because it measures the decisions that nobody sees. Tell the team why it exists, keep it small, and mix it with the rest of the queue so that nobody knows which cases are the sample.
+You will hear a good argument against the sample. Dal Pozzolo et al. say that investigators would ignore the cases that we send only to teach the model [-@DalPozzolo2018, p. 3790]. In another study with payments of the same company, using 5 of the 100 daily reviews to explore didn't improve the detection [@Carcillo2018, sec. 6]. We agree with both. Our sample has a different purpose, because it measures the decisions that nobody sees. Tell the team why it exists, keep it small, and mix it with the rest of the queue so that nobody knows which cases are the sample.
 
 ## What it improves, and what it costs {#what-the-pattern-improves-and-what-it-costs}
 
@@ -383,15 +383,15 @@ The help goes in both directions (@fig-bidirectional). The model puts the cases 
 
 ![What each side gives to the other.](figures/bidirectional.svg){#fig-bidirectional}
 
-It isn't obvious that she should see the score. Two experiments with professional analysts and real payments tried it, and they disagree in the most important point. In the first one, the people who saw the score were faster (45 seconds against 60) and less accurate: they were right in 51% of the cases, against 62% with only the data [@Jesus2021, table 1]. The second one had more cases and a design closer to the real work. There, the score saved almost 30 seconds per case, the accuracy went up 6 points, and the money lost in errors didn't change [@Amarasinghe2024, p. 10 of the extended version]. Both agree that the explanations of the model didn't help more than the data alone.
+It isn't obvious that she should see the score. Two experiments with professional analysts and real payments tried it, and they disagree in the most important point. In the first one, the people who saw the score were faster (45 seconds against 60) and less accurate: they were right in 51% of the cases, against 62% with only the data [@Jesus2021, table 1]. The second one had more cases and a design closer to the real work. There, the score saved almost 30 seconds per case, the accuracy went up 6 points, and the money lost in errors didn't change [@Amarasinghe2024, p. 10 of the extended version]. Neither of them found a significant gain when they added explanations to the score, and in the second one the explanations made the analysts slower.
 
 So we can't promise you that the score helps her. We can tell you how to find out. Hide it in a part of the cases, let her write an answer, and show it later. The field `saw_score_first` of the record is there for this. After some weeks you will have your own experiment, with your people and your payments. It will also tell you how strong the automation bias[^bias] is in your team.
 
-[^bias]: **Automation bias.** The habit of accepting what the machine says without looking for reasons against it. It grows when people have little time, and training doesn't remove it [@Green2022, p. 7-8].
+[^bias]: **Automation bias.** The habit of accepting what the machine says without looking for reasons against it. It happens to experts too, and training doesn't remove it [@Green2022, p. 7-8].
 
 ## The desk of the analyst {#sec-workbench}
 
-Let's go back to the first analyst of this article, the one with the spreadsheet. She spent an hour per case because the evidence was in three places. A hospital has a similar story. Its doctors received a good tool to calculate a risk, and they hardly used it, because they were used to doing the calculation on the phone while they walked, and the tool only opened in a computer [@Salwei2022]. The evidence has to be in the place where the person decides.
+Let's go back to the first analyst of this article, the one with the spreadsheet. She spent an hour per case because the evidence was in three places. A hospital has a similar story. Its doctors received a good tool to calculate a risk, and they used it little, because they were used to doing the calculation on the phone while they walked, and the tool only opened in a computer [@Salwei2022]. The evidence has to be in the place where the person decides.
 
 @fig-analyst-workbench is a proposal of that screen. The list on the left has the order of the previous section, by the value of the review, with the time that is left for each case. The evidence comes first: what she bought before, the phone, and the other payments of the same card, which is something that Stripe puts next to the case too [@StripeReviews]. The score is closed until she writes her answer.
 
@@ -439,7 +439,7 @@ In the European Union, article 22 of the GDPR is similar, with one word of diffe
 
 For our pattern, this means some concrete things. The reasons of a decision go in the record, in words that a customer can understand. The queue has a door for the people who complain, and an analyst who didn't take the first decision opens those cases. She can undo a block without asking for permission.
 
-A person in the loop proves nothing by herself. Green studied 41 policies that ask for human oversight of algorithms, and found that people often can't do what the policy expects, and that the policy gives a false sense of security [-@Green2022, p. 7-9]. So count how many times she changes the answer of the system, and how many of those times she was right.
+A person in the loop proves nothing by herself. Green studied 41 policies that ask for human oversight of algorithms, and found that people often can't do what the policy expects, and that it gives a false sense of security [-@Green2022, p. 7-9]. So count how often she changes the answer, and how often she was right.
 
 # After the launch {#part-after .part}
 
@@ -477,9 +477,9 @@ When something fails, there are three things that we can change, and each one ha
 
 ![Three cycles with different speeds around the same records.](figures/mlops-lifecycle.svg){#fig-mlops-lifecycle}
 
-Keep the old versions. In June, a customer asks why we blocked her in March. To answer, we need the model of March, its thresholds and the data that it read. @Lewis2021Challenges [p. 637] propose one version for the three together, and Lin and Ryaboy recommend logs that nobody can edit [-@Lin2013, p. 11].
+Keep the old versions. In June, a customer asks why we blocked her in March. To answer, we need the model of March, its thresholds and the data that it read. @Lewis2021Challenges [p. 637] recommend one version for the model, its data and its evaluation, and we put the thresholds in the same package. Lin and Ryaboy recommend logs that nobody can edit [-@Lin2013, p. 11].
 
-A change of threshold deserves one page of text. In software architecture it's called a decision record[^adr], and it says what we decided, why, and who agreed. A team of Chilean universities used them to review a system with ML, and people of different areas ended up discussing the same decision with the same paper on the table [@Cruz2023, p. 6-7]. You can also write the promises of the pattern as tests, which Richards and Ford call fitness functions [-@Richards2025, p. 87]. "The gray zone never sends more cases than places" is one. "Every block has a reason" is another. Run them every day, and they will tell you when the system stops being the one that you designed.
+A change of threshold deserves one page of text. In software architecture it's called a decision record[^adr], and it says what we decided, why, and who agreed. A team of Chilean universities used them to review a system with ML, and one of the benefits that the participants named was to see each decision from the point of view of the others [@Cruz2023, p. 6]. You can also write the promises of the pattern as tests, which Richards and Ford call fitness functions [-@Richards2025, p. 87]. "The gray zone never sends more cases than places" is one. "Every block has a reason" is another. Run them every day, and they will tell you when the system stops being the one that you designed.
 
 [^adr]: **Architecture decision record (ADR).** A short document for one decision: the context, what we chose, and the consequences that we accept. It lives next to the code.
 
@@ -503,7 +503,7 @@ The pattern has many parts, so it has many ways to fail. @tbl-breaks has the one
 
 People in this field have a rule of three. Before you call something a pattern, you have to find it in three systems [@Heiland2023, p. 193]. The catalogs of patterns for systems with ML are still thin. In the one of Heiland et al., 51 of the 70 patterns have only one or two mentions [-@Heiland2023]. This is why we spent so many pages on who uses ours and where it comes from.
 
-There's also a reason of geography. A review of 104 articles about financial fraud found few publications from Latin America [@HernandezAros2024, p. 1]. We work here, and our customers, banks and laws have their own details. A case of a customer in Lima, an experiment with analysts in Santiago or the first complaint under the article 8 bis would teach something that the papers don't have yet.
+There's also a reason of geography. A review of 104 articles about financial fraud found few publications from Latin America [@HernandezAros2024, p. 1]. We work here, and our customers, banks and laws have their own details. A case of a customer in Lima, an experiment with analysts in Santiago or the first complaint under article 8 bis would teach something new.
 
 ## A plan for next week {#sec-blueprint}
 
@@ -538,7 +538,7 @@ We don't know which analyst should get each case. The research about learning to
 
 It isn't clear how to measure an analyst in a zone where nobody knows the truth. The complaints help for the payments that she approved. For the ones that she blocked, the best that we have is a second analyst who doesn't know the answer of the first one, and when they disagree we still don't know who is right.
 
-An attacker can also study the queue. In network security, some of them choose attacks that produce alerts of low priority, because those wait the longest [@Ghadermazi2024, p. 19:4]. In fraud, the same person could send hundreds of cheap payments that fall in the gray zone, and the analysts would be busy when the expensive one arrives. A limit of cases per card or per phone is a start, and we haven't found anybody who measured it.
+An attacker can also study the queue. In network security, somebody who knows how a team sorts its alerts can choose the attacks that the team is less likely to look at [@Ghadermazi2024, p. 19:4]. In fraud, the same person could send hundreds of cheap payments that fall in the gray zone, and the analysts would be busy when the expensive one arrives. A limit of cases per card or phone is a start, and we found nobody who measured it.
 
 ![](figures/spot-grandmother.svg){.spot}And there's the question of the sample of blocks. To learn if a block was right, sometimes you have to let the payment pass. It's cheap for a coffee, and we wouldn't do it with the savings of a grandmother. Each company has to write where that line is.
 

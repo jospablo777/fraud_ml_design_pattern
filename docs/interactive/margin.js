@@ -1,6 +1,6 @@
 // Puts each note of the margin next to the line that needs it. The style sheet takes the notes out of the text
 // when there's a margin, and here we calculate their height in the page. The PDF does the same calculation in
-// typst/typst-template.typ: the wide figures divide the margin in free spaces, and we share the notes between
+// ../../Typst/design.typ: the wide figures divide the margin in free spaces, and we share the notes between
 // them in the way that moves them the least.
 
 const SPACE = 18;

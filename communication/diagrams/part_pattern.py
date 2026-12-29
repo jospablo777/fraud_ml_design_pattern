@@ -108,7 +108,7 @@ HISTORY = (
     ("2001", "Elkan", "The formula of the only threshold, when nobody reviews", "policy"),
     ("2002", "Bolton and Hand, and Provost", "In fraud: a graded investigation, where the computer and the person work together", "analysts"),
     ("2020", "Washizaki et al.", "Two patterns with a name: separate the business logic, and close the loop", "ink"),
-    ("2023", "Heiland et al.", "Fixed rules that check what the model says", "rules"),
+    ("2023", "Heiland et al.", "In their catalog: fixed rules that check what the model says", "rules"),
     ("2024", "Andersen and Maalej", "People decide only what the model can't", "analysts"),
     ("2026", "Nerdearla Chile", "The parts together, for payments", None),
 )
@@ -123,9 +123,9 @@ HISTORY = (
     that come from the costs of the errors. 2001, Elkan: the formula of the only threshold, when nobody
     reviews. 2002, Bolton and Hand, and Provost: in fraud, a graded investigation where the computer and
     the person work together. 2020, Washizaki et al.: two patterns with a name, separate the business
-    logic and close the loop. 2023, Heiland et al.: fixed rules that check what the model says. 2024,
-    Andersen and Maalej: people decide only what the model can't. 2026, Nerdearla Chile: the parts
-    together, for payments.""",
+    logic and close the loop. 2023, Heiland et al.: in their catalog, fixed rules that check what the
+    model says. 2024, Andersen and Maalej: people decide only what the model can't. 2026, Nerdearla
+    Chile: the parts together, for payments.""",
     phone=(400, 938),
 )
 def origins(c):
