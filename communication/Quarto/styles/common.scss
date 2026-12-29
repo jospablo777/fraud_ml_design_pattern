@@ -487,7 +487,7 @@ main ul.task-list {
 
 /* The credits and the references go in small letters */
 main .colophon { max-width: 34rem; font: 400 0.84rem/1.6 $letters; color: $soft; }
-#refs { font: 400 0.8rem/1.5 $letters; .csl-entry { margin: 0 0 0.75rem; padding-left: 1.4em; text-indent: -1.4em; overflow-wrap: anywhere; } }
+#refs { margin-left: 0; font: 400 0.8rem/1.5 $letters; .csl-entry { margin: 0 0 0.75rem; padding-left: 1.4em; text-indent: -1.4em; overflow-wrap: anywhere; } }
 .tippy-box { font: 400 0.8rem/1.5 $letters; .tippy-content { overflow-wrap: anywhere; } }
 
 /* The end of the page invites to take the PDF */

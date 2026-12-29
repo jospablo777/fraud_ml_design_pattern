@@ -7,11 +7,13 @@ Downloads the fonts of the article and leaves only the letters that we use.
 
     uv run communication/Quarto/fonts/get_fonts.py
 
-The files are already in this folder, so you only need this script to change a font. The .ttf files
-are for the PDF and the figures, and the .woff2 ones are for the page. The complete fonts weigh
-4.3 MB. A reader would have to download them before seeing the article with its letters.
+The files are already in this folder, so you only need this script to change a font. With some names at
+the end, it gets only those. The .ttf files are for the PDF and the figures, and the .woff2 ones are for
+the page. The complete fonts weigh 3.5 MB. A reader would have to download them before seeing the article
+with its letters.
 """
 
+import sys
 from io import BytesIO
 from pathlib import Path
 from urllib.parse import quote
@@ -35,6 +37,8 @@ FONTS = {
     "Literata": ("literata/Literata[opsz,wght].ttf", {"opsz": (7, 24), "wght": (400, 700)}),
     "Literata-Italic": ("literata/Literata-Italic[opsz,wght].ttf", {"opsz": (7, 24), "wght": (400, 700)}),
     "WorkSans": ("worksans/WorkSans[wght].ttf", {"wght": (400, 800)}),
+    # For the names of the journals in the references, which have only one weight
+    "WorkSans-Italic": ("worksans/WorkSans-Italic[wght].ttf", {"wght": 400}),
     "JetBrainsMono": ("jetbrainsmono/JetBrainsMono[wght].ttf", {"wght": (400, 700)}),
 }
 # These fonts change their shapes with the size of the letters. The PDF uses all the sizes. In the page,
@@ -47,8 +51,10 @@ LETTERS = [
 ]
 
 
-def main():
+def main(names):
     for name, (address, limits) in FONTS.items():
+        if names and name not in names:
+            continue
         with urlopen(f"{SOURCE}/{quote(address)}") as answer:
             font = TTFont(BytesIO(answer.read()))
         options = Options()
@@ -71,4 +77,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
