@@ -25,7 +25,7 @@ WAGE = 30  # Dollars per hour
 
 PERFECT = Costs(loss=200, friction=40, review=WAGE * MINUTES / 60)
 COSTS = replace(PERFECT, missed=0.10, stopped=0.05)
-# The people of the experiment of Jesus et al. (2021), when they had the data and the score (p. 6)
+# The people of the experiment of Jesus et al. (2021), when they only had the data (Table 1)
 EXPERIMENT = replace(PERFECT, missed=1 - 0.3587, stopped=0.1574)
 
 
